@@ -1,8 +1,23 @@
 import { characters, saveSettingsDebounced, substituteParams, substituteParamsExtended, this_chid } from '../../../script.js';
-import { extension_settings, writeExtensionField } from '../../extensions.js';
+import { extensionNames, extension_settings, writeExtensionField } from '../../extensions.js';
 import { getPresetManager } from '../../preset-manager.js';
 import { regexFromString } from '../../utils.js';
 import { lodash } from '../../../lib.js';
+
+/**
+ * @typedef {object} RegexPresetItem
+ * @property {string} id - UUID of the regex script
+ */
+
+/**
+ * @typedef {object} RegexPreset
+ * @property {string} id - UUID of the preset
+ * @property {string} name - Name of the preset
+ * @property {boolean} isSelected - Whether the preset is currently selected
+ * @property {RegexPresetItem[]} global - The list of global preset items
+ * @property {RegexPresetItem[]} scoped - The list of scoped preset items
+ * @property {RegexPresetItem[]} preset - The list of preset preset items
+ */
 
 /**
  * @readonly
@@ -339,7 +354,7 @@ export function getRegexedString(rawString, placement, { characterOverride, isMa
     }
 
     let finalString = rawString;
-    if (extension_settings.disabledExtensions.includes('regex') || !rawString || placement === undefined) {
+    if (!extensionNames.includes('regex') || extension_settings.disabledExtensions.includes('regex') || !rawString || placement === undefined) {
         return finalString;
     }
 

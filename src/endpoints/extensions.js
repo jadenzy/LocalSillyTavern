@@ -502,11 +502,8 @@ router.get('/discover', function (request, response) {
         return manifestExists;
     };
 
-    // Get all folders in system extensions folder, excluding third-party
-    const builtInExtensions = fs
-        .readdirSync(PUBLIC_DIRECTORIES.extensions)
-        .filter(f => fs.statSync(path.join(PUBLIC_DIRECTORIES.extensions, f)).isDirectory())
-        .filter(f => f !== 'third-party')
+    // Keep the catalog and reader built in. User-installed downloads are discovered below.
+    const builtInExtensions = ['assets', 'jiangting-reader']
         .filter(f => hasManifest(PUBLIC_DIRECTORIES.extensions, f))
         .map(f => ({ type: 'system', name: f }));
 

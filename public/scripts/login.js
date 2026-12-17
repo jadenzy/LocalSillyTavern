@@ -6,6 +6,17 @@ import { initAccessibility } from './a11y.js';
 let csrfToken = '';
 let discreetLogin = false;
 
+// The login page runs before the main application loads its translations.
+const loginErrors = new Map([
+    ['Missing required fields', '请填写所有必填项。'],
+    ['Incorrect credentials', '用户名或密码错误。'],
+    ['User is disabled', '此账户已停用。'],
+    ['User not found', '找不到此用户。'],
+    ['Incorrect code', '恢复码错误。'],
+    ['Too many attempts. Try again later or recover your password.', '尝试次数过多。请稍后再试或重置密码。'],
+    ['Too many attempts. Try again later or contact your admin.', '尝试次数过多。请稍后再试或联系管理员。'],
+]);
+
 /**
  * Gets a CSRF token from the server.
  * @returns {Promise<string>} CSRF token
@@ -31,7 +42,7 @@ async function getUserList() {
 
     if (!response.ok) {
         const errorData = await response.json();
-        return displayError(errorData.error || 'An error occurred');
+        return displayError(errorData.error);
     }
 
     if (response.status === 204) {
@@ -61,7 +72,7 @@ async function sendRecoveryPart1(handle) {
 
     if (!response.ok) {
         const errorData = await response.json();
-        return displayError(errorData.error || 'An error occurred');
+        return displayError(errorData.error);
     }
 
     showRecoveryBlock();
@@ -92,7 +103,7 @@ async function sendRecoveryPart2(handle, code, newPassword) {
 
     if (!response.ok) {
         const errorData = await response.json();
-        return displayError(errorData.error || 'An error occurred');
+        return displayError(errorData.error);
     }
 
     console.log(`Successfully recovered password for ${handle}!`);
@@ -123,7 +134,7 @@ async function performLogin(handle, password) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            return displayError(errorData.error || 'An error occurred');
+            return displayError(errorData.error);
         }
 
         const data = await response.json();
@@ -174,7 +185,7 @@ async function onUserSelected(user) {
  * @param {string} message Error message
  */
 function displayError(message) {
-    $('#errorMessage').text(message);
+    $('#errorMessage').text(message === '' ? '' : loginErrors.get(message) ?? '请求失败，请稍后再试。');
 }
 
 /**

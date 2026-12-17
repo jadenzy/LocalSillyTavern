@@ -11,7 +11,6 @@ import { router as movingUIRouter } from './endpoints/moving-ui.js';
 import { router as imagesRouter } from './endpoints/images.js';
 import { router as quickRepliesRouter } from './endpoints/quick-replies.js';
 import { router as avatarsRouter } from './endpoints/avatars.js';
-import { router as themesRouter } from './endpoints/themes.js';
 import { router as openAiRouter } from './endpoints/openai.js';
 import { router as googleRouter } from './endpoints/google.js';
 import { router as anthropicRouter } from './endpoints/anthropic.js';
@@ -30,7 +29,6 @@ import { router as worldInfoRouter } from './endpoints/worldinfo.js';
 import { router as statsRouter } from './endpoints/stats.js';
 import { router as contentManagerRouter } from './endpoints/content-manager.js';
 import { router as settingsRouter } from './endpoints/settings.js';
-import { router as backgroundsRouter } from './endpoints/backgrounds.js';
 import { router as spritesRouter } from './endpoints/sprites.js';
 import { router as stableDiffusionRouter } from './endpoints/stable-diffusion.js';
 import { router as hordeRouter } from './endpoints/horde.js';
@@ -49,7 +47,6 @@ import { router as azureRouter } from './endpoints/azure.js';
 import { router as minimaxRouter } from './endpoints/minimax.js';
 import { router as dataMaidRouter } from './endpoints/data-maid.js';
 import { router as backupsRouter } from './endpoints/backups.js';
-import { router as imageMetadataRouter } from './endpoints/image-metadata.js';
 import { router as volcengineRouter } from './endpoints/volcengine.js';
 
 /**
@@ -114,11 +111,6 @@ export function redirectDeprecatedEndpoints(app) {
     redirect('/getstats', '/api/stats/get');
     redirect('/recreatestats', '/api/stats/recreate');
     redirect('/updatestats', '/api/stats/update');
-    redirect('/getbackgrounds', '/api/backgrounds/all');
-    redirect('/delbackground', '/api/backgrounds/delete');
-    redirect('/renamebackground', '/api/backgrounds/rename');
-    redirect('/downloadbackground', '/api/backgrounds/upload'); // yes, the downloadbackground endpoint actually uploads one
-    redirect('/savetheme', '/api/themes/save');
     redirect('/getuseravatars', '/api/avatars/get');
     redirect('/deleteuseravatar', '/api/avatars/delete');
     redirect('/uploaduseravatar', '/api/avatars/upload');
@@ -145,7 +137,6 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/images', imagesRouter);
     app.use('/api/quick-replies', quickRepliesRouter);
     app.use('/api/avatars', avatarsRouter);
-    app.use('/api/themes', themesRouter);
     app.use('/api/openai', openAiRouter);
     app.use('/api/google', googleRouter);
     app.use('/api/anthropic', anthropicRouter);
@@ -162,7 +153,6 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/groups', groupsRouter);
     app.use('/api/worldinfo', worldInfoRouter);
     app.use('/api/stats', statsRouter);
-    app.use('/api/backgrounds', backgroundsRouter);
     app.use('/api/sprites', spritesRouter);
     app.use('/api/content', contentManagerRouter);
     app.use('/api/settings', settingsRouter);
@@ -184,7 +174,6 @@ export function setupPrivateEndpoints(app) {
     app.use('/api/minimax', minimaxRouter);
     app.use('/api/data-maid', dataMaidRouter);
     app.use('/api/backups', backupsRouter);
-    app.use('/api/image-metadata', imageMetadataRouter);
 }
 
 /**

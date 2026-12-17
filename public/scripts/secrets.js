@@ -1,7 +1,6 @@
 import { DOMPurify, moment, sha256 } from '../lib.js';
 import { event_types, eventSource, getRequestHeaders, saveSettings } from '../script.js';
 import { t } from './i18n.js';
-import { chat_completion_sources } from './openai.js';
 import { callGenericPopup, Popup, POPUP_RESULT, POPUP_TYPE } from './popup.js';
 import { SlashCommand } from './slash-commands/SlashCommand.js';
 import { ARGUMENT_TYPE, SlashCommandArgument, SlashCommandNamedArgument } from './slash-commands/SlashCommandArgument.js';
@@ -11,7 +10,6 @@ import { SlashCommandExecutor } from './slash-commands/SlashCommandExecutor.js';
 import { SlashCommandParser } from './slash-commands/SlashCommandParser.js';
 import { SlashCommandScope } from './slash-commands/SlashCommandScope.js';
 import { renderTemplateAsync } from './templates.js';
-import { textgen_types } from './textgen-settings.js';
 import { getCurrentUserHandle } from './user.js';
 import { copyText, isTrueBoolean, uuidv4 } from './utils.js';
 import { accountStorage } from './util/AccountStorage.js';
@@ -147,93 +145,17 @@ const FRIENDLY_NAMES = {
 };
 
 const INPUT_MAP = {
-    [SECRET_KEYS.HORDE]: '#horde_api_key',
-    [SECRET_KEYS.MANCER]: '#api_key_mancer',
-    [SECRET_KEYS.OPENAI]: '#api_key_openai',
-    [SECRET_KEYS.NOVEL]: '#api_key_novel',
-    [SECRET_KEYS.CLAUDE]: '#api_key_claude',
-    [SECRET_KEYS.OPENROUTER]: '.api_key_openrouter',
-    [SECRET_KEYS.AI21]: '#api_key_ai21',
-    [SECRET_KEYS.MAKERSUITE]: '#api_key_makersuite',
-    [SECRET_KEYS.VERTEXAI]: '#api_key_vertexai',
-    [SECRET_KEYS.VLLM]: '#api_key_vllm',
-    [SECRET_KEYS.APHRODITE]: '#api_key_aphrodite',
-    [SECRET_KEYS.TABBY]: '#api_key_tabby',
-    [SECRET_KEYS.MISTRALAI]: '#api_key_mistralai',
     [SECRET_KEYS.CUSTOM]: '#api_key_custom',
-    [SECRET_KEYS.TOGETHERAI]: '#api_key_togetherai',
-    [SECRET_KEYS.OOBA]: '#api_key_ooba',
-    [SECRET_KEYS.INFERMATICAI]: '#api_key_infermaticai',
-    [SECRET_KEYS.DREAMGEN]: '#api_key_dreamgen',
-    [SECRET_KEYS.KOBOLDCPP]: '#api_key_koboldcpp',
-    [SECRET_KEYS.LLAMACPP]: '#api_key_llamacpp',
-    [SECRET_KEYS.COHERE]: '#api_key_cohere',
-    [SECRET_KEYS.PERPLEXITY]: '#api_key_perplexity',
-    [SECRET_KEYS.GROQ]: '#api_key_groq',
-    [SECRET_KEYS.FEATHERLESS]: '#api_key_featherless',
-    [SECRET_KEYS.HUGGINGFACE]: '#api_key_huggingface',
-    [SECRET_KEYS.CHUTES]: '#api_key_chutes',
-    [SECRET_KEYS.ELECTRONHUB]: '#api_key_electronhub',
-    [SECRET_KEYS.NANOGPT]: '#api_key_nanogpt',
-    [SECRET_KEYS.GENERIC]: '#api_key_generic',
-    [SECRET_KEYS.DEEPSEEK]: '#api_key_deepseek',
-    [SECRET_KEYS.AIMLAPI]: '#api_key_aimlapi',
-    [SECRET_KEYS.XAI]: '#api_key_xai',
-    [SECRET_KEYS.VERTEXAI_SERVICE_ACCOUNT]: '#vertexai_service_account_json',
-    [SECRET_KEYS.MOONSHOT]: '#api_key_moonshot',
-    [SECRET_KEYS.FIREWORKS]: '#api_key_fireworks',
-    [SECRET_KEYS.COMETAPI]: '#api_key_cometapi',
-    [SECRET_KEYS.AZURE_OPENAI]: '#api_key_azure_openai',
-    [SECRET_KEYS.ZAI]: '#api_key_zai',
-    [SECRET_KEYS.SILICONFLOW]: '#api_key_siliconflow',
-    [SECRET_KEYS.MINIMAX]: '#api_key_minimax',
-    [SECRET_KEYS.POLLINATIONS]: '#api_key_pollinations',
-    [SECRET_KEYS.WORKERS_AI]: '#api_key_workers_ai',
 };
 
 const getLabel = () => moment().format('L LT');
 
 /**
- * Resolves the secret key based on the selected API, chat completion source, and text completion type.
+ * Resolves the secret key for the selected Chat Completion source.
  * @returns {string|null} The secret key corresponding to the selected API, or null if no key is found.
  */
 export function resolveSecretKey() {
-    const { mainApi, chatCompletionSettings, textCompletionSettings } = SillyTavern.getContext();
-    const chatCompletionSource = chatCompletionSettings.chat_completion_source;
-    const textCompletionType = textCompletionSettings.type;
-
-    if (mainApi === 'koboldhorde') {
-        return SECRET_KEYS.HORDE;
-    }
-
-    if (mainApi === 'novel') {
-        return SECRET_KEYS.NOVEL;
-    }
-
-    if (mainApi === 'textgenerationwebui') {
-        const [key] = Object.entries(textgen_types).find(([, value]) => value === textCompletionType) ?? [null];
-        if (key && SECRET_KEYS[key]) {
-            return SECRET_KEYS[key];
-        }
-    }
-
-    if (mainApi === 'openai') {
-        if (chatCompletionSource === chat_completion_sources.VERTEXAI) {
-            switch (chatCompletionSettings.vertexai_auth_mode) {
-                case 'express':
-                    return SECRET_KEYS.VERTEXAI;
-                case 'full':
-                    return SECRET_KEYS.VERTEXAI_SERVICE_ACCOUNT;
-            }
-        }
-
-        const [key] = Object.entries(chat_completion_sources).find(([, value]) => value === chatCompletionSource) ?? [null];
-        if (key && SECRET_KEYS[key]) {
-            return SECRET_KEYS[key];
-        }
-    }
-
-    return null;
+    return SECRET_KEYS.CUSTOM;
 }
 
 /**

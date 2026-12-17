@@ -75,7 +75,6 @@ const STORAGE_KEYS = {
  * @typedef {Object} UserDirectoryList
  * @property {string} root - The root directory for the user
  * @property {string} thumbnails - The directory where the thumbnails are stored
- * @property {string} thumbnailsBg - The directory where the background thumbnails are stored
  * @property {string} thumbnailsAvatar - The directory where the avatar thumbnails are stored
  * @property {string} thumbnailsPersona - The directory where the persona thumbnails are stored
  * @property {string} worlds - The directory where the WI are stored

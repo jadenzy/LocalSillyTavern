@@ -1098,16 +1098,9 @@ export function initRossMods() {
             }
         }
 
-        // Helper function to check if nanogallery2's lightbox is active
-        function isNanogallery2LightboxActive() {
-            // Check if the body has the 'nGY2On' class, adjust this based on actual behavior
-            return document.body.classList.contains('nGY2_body_scrollbar');
-        }
-
         if (event.key == 'ArrowLeft') {        //swipes left
             if (
                 isSwipingAllowed() &&
-                !isNanogallery2LightboxActive() &&  // Check if lightbox is NOT active
                 $('#send_textarea').val() === '' &&
                 $('#character_popup').css('display') === 'none' &&
                 $('#shadow_select_chat_popup').css('display') === 'none' &&
@@ -1122,7 +1115,6 @@ export function initRossMods() {
         if (event.key == 'ArrowRight') { //swipes right
             if (
                 isSwipingAllowed() &&
-                !isNanogallery2LightboxActive() &&  // Check if lightbox is NOT active
                 $('#send_textarea').val() === '' &&
                 $('#character_popup').css('display') === 'none' &&
                 $('#shadow_select_chat_popup').css('display') === 'none' &&

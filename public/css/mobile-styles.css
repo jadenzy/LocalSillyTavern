@@ -3,10 +3,7 @@
 
     #UI-Theme-Block,
     #UI-Customization,
-    #power-user-options-block,
-    #ContextSettings,
-    #InstructSettingsColumn,
-    #InstructSequencesColumn {
+    #power-user-options-block {
         flex-basis: 100%;
     }
 
@@ -31,150 +28,6 @@
 
     #sheldWidthToggleBlock {
         display: none;
-    }
-
-    #bg_menu_content,
-    #bg_custom_content {
-        grid-template-columns: repeat(var(--bg-thumb-columns, 3), 1fr);
-    }
-
-    .bg_folder_grid {
-        grid-template-columns: repeat(var(--bg-thumb-columns, 3), 1fr);
-    }
-
-    .bg_folder_tile .bg_folder_tile_menu {
-        opacity: 0;
-        visibility: hidden;
-        transform: scale(0.9);
-    }
-
-    .bg_folder_tile:hover .bg_folder_tile_menu,
-    .bg_folder_tile:focus-within .bg_folder_tile_menu {
-        display: none;
-    }
-
-    .bg_folder_tile.mobile-menu-open .bg_folder_tile_menu {
-        display: flex;
-        opacity: 1;
-        visibility: visible;
-        transform: scale(1);
-        z-index: 4;
-    }
-
-    .bg_folder_tile.mobile-menu-open .mobile-only-menu-toggle {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .bg_folder_tile .mobile-only-menu-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        width: 30px;
-        height: 30px;
-        background-color: rgba(0, 0, 0, 0.4);
-        color: white;
-        border-radius: 6px;
-        z-index: 3;
-        cursor: pointer;
-        backdrop-filter: blur(2px);
-    }
-
-    .bg_folder_tile .jg-button {
-        width: 30px;
-        height: 30px;
-    }
-
-    .bg_list {
-        width: unset;
-    }
-
-    .bg_button {
-        font-size: 15px;
-    }
-
-    #Backgrounds .bg_example .BGSampleTitle {
-        opacity: 1;
-        bottom: 0px;
-    }
-
-    .bg_example:hover .jg-menu,
-    .bg_example:focus-within .jg-menu {
-        display: none;
-    }
-
-    .bg_example.mobile-menu-open .jg-menu {
-        display: flex;
-        z-index: 4;
-    }
-
-    .bg_example.mobile-menu-open .mobile-only-menu-toggle {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .bg_example .mobile-only-menu-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        width: 30px;
-        height: 30px;
-        background-color: rgba(0, 0, 0, 0.4);
-        color: white;
-        border-radius: 6px;
-        z-index: 3;
-        cursor: pointer;
-        backdrop-filter: blur(2px);
-    }
-
-    .bg_example .jg-button {
-        width: 30px;
-        height: 30px;
-    }
-
-    #background_fitting {
-        max-width: 6em;
-    }
-
-    #Backgrounds.drawer-content.openDrawer.bg-drawer-layout {
-        width: 100dvw;
-        max-width: 100dvw;
-    }
-
-    #bg_tabs .bg_tabs_list .bg_tab_button {
-        min-width: 6em;
-    }
-
-    #add_background_button_top>span,
-    #auto_background>span,
-    #bg_add_folder_button>span,
-    #bg_selection_mode_button>span:not(#bg_group_select_count),
-    #bg_group_add_to_folder_button>span,
-    #bg_folder_remove_selected_button>span {
-        display: none;
-    }
-
-    #bg_group_select_count:not(:empty) {
-        display: inline !important;
-    }
-
-    .bg_folder_breadcrumb {
-        gap: 5px;
-    }
-
-    .bg_folder_breadcrumb .expander {
-        min-width: 0;
-    }
-
-    #bg_current_folder_name {
-        min-width: 0;
-        flex: 1 1 auto;
     }
 
     #extensions_settings,
@@ -292,8 +145,7 @@
         width: 100dvw;
     }
 
-    #bg1,
-    #bg_custom {
+    #bg1 {
         height: 100vh !important;
         height: 100dvh !important;
         width: 100vw !important;
@@ -440,42 +292,12 @@
         flex-basis: max(calc(100% / 3 - 10px), 190px);
     }
 
-    .expression-holder {
-        display: none;
-    }
-
     body.waifuMode #sheld {
         height: 40vh;
         height: 40dvh;
         top: 60vh;
         top: 60dvh;
         bottom: 0 !important;
-    }
-
-    body:not(.waifuMode) #expression-wrapper {
-        visibility: hidden;
-    }
-
-    #visual-novel-wrapper {
-        position: unset !important;
-    }
-
-    body.waifuMode .expression-holder {
-        /*display: inline;*/
-
-        max-width: 100vw;
-        height: 100vh;
-        width: max-content;
-        margin: 0 auto;
-        position: absolute;
-        left: 0;
-        right: 0;
-        filter: drop-shadow(2px 2px 2px #51515199);
-        z-index: 1 !important;
-    }
-
-    body.waifuMode img.expression {
-        object-fit: cover;
     }
 
     body.waifuMode .zoomed_avatar_container {
@@ -509,10 +331,6 @@
 
 /*landscape mode phones and ipads*/
 @media screen and (max-width: 1000px) and (orientation: landscape) {
-    body.waifuMode img.expression {
-        object-fit: contain;
-    }
-
     .tag.excluded:after {
         top: unset;
         bottom: unset;

@@ -3955,10 +3955,6 @@ function getAutomationIdCallback(data) {
     return buildAutocompleteCallback({
         data,
         collectValues: entry => entry.automationId != null ? [String(entry.automationId)] : [],
-        includeExtras: () =>
-            ('quickReplyApi' in globalThis && globalThis.quickReplyApi?.listAutomationIds)
-                ? globalThis.quickReplyApi.listAutomationIds()
-                : [],
     });
 }
 

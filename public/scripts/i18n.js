@@ -1,10 +1,7 @@
 import { registerDebugFunction } from './power-user.js';
 import { updateSecretDisplay } from './secrets.js';
 
-const storageKey = 'language';
-const overrideLanguage = localStorage.getItem(storageKey);
-const localeFile = String(overrideLanguage || navigator.language || navigator.userLanguage || 'en').toLowerCase();
-var langs;
+const localeFile = 'zh-cn';
 // Don't change to let/const! It will break module loading.
 // eslint-disable-next-line prefer-const
 var localeData;
@@ -16,7 +13,7 @@ export const getCurrentLocale = () => localeFile;
 
 /**
  * Adds additional localization data to the current locale file.
- * @param {string} localeId Locale ID (e.g. 'fr-fr' or 'zh-cn')
+ * @param {string} localeId Locale ID ('zh-cn')
  * @param {Record<string, string>} data Localization data to add
  */
 export function addLocaleData(localeId, data) {
@@ -71,7 +68,7 @@ const observer = new MutationObserver(mutations => {
  * ```
  * Should be translated in the translation files as:
  * ```
- * Tag ${0} not found. -> Tag ${0} nicht gefunden.
+ * Tag ${0} not found. -> 未找到标签 ${0}。
  * ```
  *
  * @param {TemplateStringsArray} strings - Template strings array
@@ -111,42 +108,6 @@ export function translate(text, key = null) {
 }
 
 /**
- * Fetches the locale data for the given language.
- * @param {string} language Language code
- * @returns {Promise<Record<string, string>>} Locale data
- */
-async function getLocaleData(language) {
-    let supportedLang = findLang(language);
-    if (!supportedLang) {
-        return {};
-    }
-
-    const data = await fetch(`./locales/${language}.json`).then(response => {
-        console.log(`Loading locale data from ./locales/${language}.json`);
-        if (!response.ok) {
-            return {};
-        }
-        return response.json();
-    });
-
-    return data;
-}
-
-/**
- * Gets a language object for the given language code.
- * @param {string} language Language code
- */
-function findLang(language) {
-    const supportedLang = langs.find(x => x.lang === language);
-
-    const isEn = language.startsWith('en'); // includes 'en', and more specific locales like 'en-us', 'en-au', etc
-    if (!supportedLang && !isEn) {
-        console.warn(`Unsupported language: ${language}`);
-    }
-    return supportedLang;
-}
-
-/**
  * Translates a given element based on its data-i18n attribute.
  * @param {Element} element The element to translate
  */
@@ -168,74 +129,28 @@ function translateElement(element) {
     }
 }
 
-/**
- * Checks if the given locale is supported and not English.
- * @param {string} [locale=null] The locale to check (defaults to the current locale)
- * @returns {boolean} True if the locale is not English and supported
- */
-function isSupportedNonEnglish(locale = null) {
-    const lang = locale || localeFile;
-    return lang && lang != 'en' && findLang(lang);
-}
-
-async function getMissingTranslations() {
-    /** @type {Array<{key: string, language: string, value: string}>} */
-    const missingData = [];
+function getMissingTranslations() {
+    const missingData = new Map();
 
     if (trackMissingDynamicTranslate) {
-        missingData.push(...Array.from(trackMissingDynamicTranslate).map(key => ({ key, language: localeFile, value: key })));
-    }
-
-    // Determine locales to search for untranslated strings
-    const langsToProcess = isSupportedNonEnglish() ? [findLang(localeFile)] : langs;
-
-    for (const language of langsToProcess) {
-        const localeData = await getLocaleData(language.lang);
-        $(document).find('[data-i18n]').each(function () {
-            const keys = $(this).data('i18n').split(';'); // Multi-key entries are ; delimited
-            for (const key of keys) {
-                const attributeMatch = key.match(/\[(\S+)\](.+)/); // [attribute]key
-                if (attributeMatch) { // attribute-tagged key
-                    const localizedValue = localeData?.[attributeMatch[2]];
-                    if (!localizedValue) {
-                        missingData.push({ key, language: language.lang, value: String($(this).attr(attributeMatch[1])) });
-                    }
-                } else { // No attribute tag, treat as 'text'
-                    const localizedValue = localeData?.[key];
-                    if (!localizedValue) {
-                        missingData.push({ key, language: language.lang, value: $(this).text().trim() });
-                    }
-                }
-            }
-        });
-    }
-
-    // Remove duplicates
-    const uniqueMissingData = [];
-    for (const { key, language, value } of missingData) {
-        if (!uniqueMissingData.some(x => x.key === key && x.language === language && x.value === value)) {
-            uniqueMissingData.push({ key, language, value });
+        for (const key of trackMissingDynamicTranslate) {
+            missingData.set(key, key);
         }
     }
 
-    // Sort by language, then key
-    uniqueMissingData.sort((a, b) => a.language.localeCompare(b.language) || a.key.localeCompare(b.key));
-
-    // Map to { language: { key: value } }
-    const missingDataMap = Object.fromEntries(uniqueMissingData.map(({ key, value }) => [key, value]));
-
-    console.log(`Missing Translations (${uniqueMissingData.length}):`);
-    console.table(uniqueMissingData);
-    console.log(`Full map of missing data (${Object.keys(missingDataMap).length}):`);
-    console.log(missingDataMap);
-
-    if (trackMissingDynamicTranslate) {
-        const trackMissingDynamicTranslateMap = Object.fromEntries(Array.from(trackMissingDynamicTranslate).map(key => [key, key]));
-        console.log(`Dynamic translations missing (${Object.keys(trackMissingDynamicTranslateMap).length}):`);
-        console.log(trackMissingDynamicTranslateMap);
+    for (const element of document.querySelectorAll('[data-i18n]')) {
+        for (const entry of element.getAttribute('data-i18n').split(';')) {
+            const attributeMatch = entry.match(/\[(\S+)\](.+)/);
+            const key = attributeMatch?.[2] ?? entry;
+            if (!Object.hasOwn(localeData, key)) {
+                const value = attributeMatch ? element.getAttribute(attributeMatch[1]) : element.textContent.trim();
+                missingData.set(key, value);
+            }
+        }
     }
 
-    toastr.success(`Found ${uniqueMissingData.length} missing translations. See browser console for details.`);
+    console.table(Object.fromEntries(missingData));
+    toastr.success(`发现 ${missingData.size} 条缺失的翻译，详情请查看浏览器控制台。`);
 }
 
 /**
@@ -260,40 +175,14 @@ export function applyLocale(root = document) {
     }
 }
 
-function addLanguagesToDropdown() {
-    const uiLanguageSelects = $('#ui_language_select, #onboarding_ui_language_select');
-    for (const langObj of langs) { // Set the value to the language code
-        const option = document.createElement('option');
-        option.value = langObj.lang; // Set the value to the language code
-        option.innerText = langObj.display; // Set the display text to the language name
-        uiLanguageSelects.append(option);
-    }
-
-    const selectedLanguage = localStorage.getItem(storageKey);
-    if (selectedLanguage) {
-        uiLanguageSelects.val(selectedLanguage);
-    }
-}
-
 export async function initLocales() {
-    langs = await fetch('/locales/lang.json').then(response => response.json());
-    localeData = await getLocaleData(localeFile);
-    document.documentElement.lang = localeFile;
+    const response = await fetch(`/locales/${localeFile}.json`);
+    if (!response.ok) {
+        throw new Error(`无法加载简体中文语言包（HTTP ${response.status}）`);
+    }
+    localeData = await response.json();
     applyLocale();
-    addLanguagesToDropdown();
     updateSecretDisplay();
-
-    $('#ui_language_select, #onboarding_ui_language_select').on('change', async function () {
-        const language = String($(this).val());
-
-        if (language) {
-            localStorage.setItem(storageKey, language);
-        } else {
-            localStorage.removeItem(storageKey);
-        }
-
-        location.reload();
-    });
 
     observer.observe(document, {
         childList: true,
@@ -302,31 +191,25 @@ export async function initLocales() {
         attributeFilter: ['data-i18n'],
     });
 
-    if (localStorage.getItem('trackDynamicTranslate') === 'true' && isSupportedNonEnglish()) {
+    if (localStorage.getItem('trackDynamicTranslate') === 'true') {
         trackMissingDynamicTranslate = new Set();
     }
 
-    registerDebugFunction('getMissingTranslations', 'Get missing translations',
-        'Detects missing localization data in the current locale and dumps the data into the browser console. ' +
-        'If the current locale is English, searches all other locales.',
+    registerDebugFunction('getMissingTranslations', '查找缺失的翻译',
+        '在浏览器控制台中列出缺少简体中文翻译的内容。',
         getMissingTranslations);
-    registerDebugFunction('trackDynamicTranslate', 'Track dynamic translation',
-        'Toggles tracking of dynamic translations, which will be dumped into the missing translations translations too. ' +
-        'This includes things translated via the t`...` function and translate(). It will only track strings translated <b>after</b> this is toggled on, '
-        + 'and when they actually pop up, so refreshing the page and opening popups, etc, is needed. Will only track if the current locale is not English.',
+    registerDebugFunction('trackDynamicTranslate', '跟踪动态翻译',
+        '开启后，使用“查找缺失的翻译”也能查看动态生成的文本。请刷新页面或打开弹窗，以触发需要检查的文本。',
         () => {
             const isTracking = localStorage.getItem('trackDynamicTranslate') !== 'true';
             localStorage.setItem('trackDynamicTranslate', isTracking ? 'true' : 'false');
-            if (isTracking && isSupportedNonEnglish()) {
+            if (isTracking) {
                 trackMissingDynamicTranslate = new Set();
-                toastr.success('Dynamic translation tracking enabled.');
-            } else if (isTracking) {
-                trackMissingDynamicTranslate = null;
-                toastr.warning('Dynamic translation tracking enabled, but will not be tracked with locale English.');
+                toastr.success('已开启动态翻译跟踪。');
             } else {
                 trackMissingDynamicTranslate = null;
-                toastr.info('Dynamic translation tracking disabled.');
+                toastr.info('已关闭动态翻译跟踪。');
             }
         });
-    registerDebugFunction('applyLocale', 'Apply locale', 'Reapplies the currently selected locale to the page.', applyLocale);
+    registerDebugFunction('applyLocale', '重新应用翻译', '重新将简体中文翻译应用到当前页面。', applyLocale);
 }

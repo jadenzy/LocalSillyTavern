@@ -1,0 +1,167 @@
+/* 电脑 · 侧栏与宽屏书页 */
+body.jt2-active #jt2-weather { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden }
+body.jt2-active #jt2-weather div { position:absolute;inset-block:0;overflow:hidden }
+#jt2-weather .jt2-west { left:0;width:var(--jt2-left) }
+#jt2-weather .jt2-east { left:calc(var(--jt2-left) + var(--jt2-width));right:0 }
+#jt2-weather i { position:absolute;animation:jt2-fall 14s linear infinite; border-radius:50%;background:#f9fcff;width:3px;height:3px }
+#jt2-weather[data-effect="leaves"] i { width:5px;height:16px;background:#557445b8;border-radius:0 100% }
+#jt2-weather[data-effect="maple"] i { width:12px;height:14px;background:#c16427c4;clip-path:polygon(48% 0,65% 33%,92% 19%,80% 52%,100% 58%,63% 83%,50% 77%,48% 99%,44% 77%,29% 83%,0 52%,22% 50%,6% 17%,42% 35%) }
+#jt2-weather[data-effect="mist"] i { width:330px;height:96px;background:radial-gradient(closest-side,#fff8df80,transparent);animation-name:jt2-mist }
+#jt2-weather[data-effect="fireflies"] i { background:#ffdc8c;box-shadow:0 0 6px 2px #ffbf5290;animation-name:jt2-spark }
+#jt2-weather[data-effect="ripples"] i { width:34px;height:6px;background:transparent;border:1px solid #fefdf5;animation-name:jt2-ring }
+@keyframes jt2-fall {
+    0% { opacity:0; transform:translate(0,0) rotate(-45deg) scale(var(--jt2-scale)) }
+    16%,72% { opacity:.84 }
+    40% { transform:translate(var(--jt2-drift),43vh) rotate(127deg) scale(var(--jt2-scale)) }
+    100% { opacity:0;transform:translate(-12px,108vh) rotate(315deg) scale(var(--jt2-scale)) }
+}
+@keyframes jt2-spark { 0%,100%{opacity:0;transform:translate(0,22px)}38%,76%{opacity:.87}58%{opacity:.23;transform:translate(var(--jt2-drift),-46px)} }
+@keyframes jt2-mist { 0%,100%{opacity:0;transform:translateX(-98%)}50%{opacity:.39;transform:translateX(-18%)} }
+@keyframes jt2-ring { 0%,30%{transform:scale(.08);opacity:0}39%{opacity:.85}100%{transform:scale(3);opacity:0} }
+body.jt2-active #jt2-dock { display:none }
+body.jt2-active.jt2-desk:not(.jt2-native) #top-settings-holder > .drawer > .drawer-toggle,
+body.jt2-active.jt2-desk:not(.jt2-native) #jt2-return { display:none }
+body.jt2-active.jt2-desk:not(.jt2-native) #jt2-dock {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    position:fixed;
+    top:50dvh;
+    left:calc(var(--jt2-left) + var(--jt2-width) + var(--jt2-air));
+    transform:translateY(-50%);
+    max-height:calc(100dvh - 18px);
+    width:var(--jt2-dock);
+    z-index:2010;
+}
+body.jt2-active.jt2-desk.jt2-native #top-settings-holder > #jt2-return {
+    display:flex;
+    flex:0 1 clamp(52px,7.25dvh,75px);
+    flex-direction:column;
+    align-items:center;justify-content:center;
+    gap:5px;
+    width:var(--jt2-dock);
+    min-width:var(--jt2-dock);
+    min-height:42px;
+    color:var(--jt-ink);
+    background:var(--jt-paper),var(--jt-rail);
+    border:1px solid var(--jt2-edge);
+    border-radius:10px;
+    box-shadow:0 2px 6px var(--jt-shade),inset 0 1px 0 #ffffff16;
+}
+body.jt2-active #jt2-return span { font:500 13px/1.2 var(--jt-sans); letter-spacing:.055em }
+body.jt2-active #top-settings-holder > #jt2-return:hover {
+    color:var(--jt-accent);border-color:var(--jt-bronze);background-color:var(--jt-panel);
+}
+body.jt2-active #jt2-dock .jt2-tool[aria-pressed=true]::before {
+    content:"";position:absolute;inset:30% auto 30% -5px;width:3px;background:var(--jt-accent);border-radius:0 2px 2px 0;
+}
+body.jt2-active.jt2-desk.jt2-native #top-settings-holder > #jt2-return {
+    margin-left:calc(100% + var(--jt2-air));order:-1;
+    pointer-events:auto;color:var(--jt-accent);border-color:var(--jt-bronze);
+}
+body.jt2-active.jt2-desk #jt2-return b { display:none }
+@media (max-height:710px) {
+    body.jt2-active #jt2-dock .jt2-tool {gap:4px}
+    body.jt2-active #jt2-dock .jt2-tool svg {width:18px;height:18px}
+    body.jt2-active #jt2-dock .jt2-tool span {font-size:12px}
+}
+body.jt2-active.jt2-desk #jt2-panel {
+    left:min(calc(var(--jt2-left) + var(--jt2-width) + var(--jt2-air) + var(--jt2-dock) + 20px),calc(100vw - var(--jt2-panel) - 12px));
+    right:auto;
+}
+body.jt2-active.jt2-focus.jt2-desk:not(.jt2-open) #jt2-dock {transition:opacity .25s}
+@media (hover:hover) and (pointer:fine) {
+    body.jt2-active.jt2-focus.jt2-desk:not(.jt2-open) #jt2-dock:not(:hover,:focus-within) { opacity:0 }
+}
+body.jt2-active.jt2-desk:not(.jt2-native) #jt2-dock {
+    --rim:color-mix(in srgb,var(--jt-bronze) 26%,transparent);
+    gap:2px;padding:6px 4px;
+    border-radius:19px;
+    background:var(--jt-paper),color-mix(in srgb,var(--jt-rail) 96%,transparent);
+    border:1px solid var(--rim);box-shadow:0 6px 26px var(--jt-shadow),inset 0 1px #fff3;
+    transition:opacity .24s,box-shadow .24s;
+}
+body.jt2-active.jt2-desk #jt2-dock>.jt2-tool {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--jt-ink);
+    width:100%;min-width:0;border:0;box-shadow:none;background:transparent;gap:5px;
+    border-radius:12px;flex:0 1 clamp(51px,7.25dvh,69px);min-height:35px;
+}
+body.jt2-active.jt2-desk #jt2-dock>.jt2-tool span {font:500 12px/1.2 var(--jt-sans);letter-spacing:.09em}
+body.jt2-active.jt2-desk #jt2-dock>.jt2-tool:is(:hover,:focus-visible,[aria-pressed=true]){
+    color:var(--jt-accent);background:var(--jt2-focus);
+}
+body.jt2-active #jt2-dock>i {width:70%;min-height:1px;flex:0 1 1px;margin:3px auto;background:var(--rim)}
+@media (hover:hover) and (pointer:fine) {
+    body.jt2-active.jt2-desk:not(.jt2-open,.jt2-focus) #jt2-dock:not(:hover,:focus-within){opacity:.83}
+    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected,.last_mes)>.mes_block>.ch_name .mes_buttons {opacity:.18}
+    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected)>.mes_block>.ch_name .timestamp {opacity:.5}
+    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected)>.mesAvatarWrapper>:is(.tokenCounterDisplay,.mes_timer,.mesIDDisplay){opacity:.5}
+}
+
+/* A thin progress line leaves the entire bottom row for writing. */
+body.jt2-active.jt2-desk:not(.jt2-focus) #sheld #jt2-foot:not(.is-rolling,.has-resume,.jt2-paused) {height:1px;min-height:1px;padding:0}
+body.jt2-active.jt2-desk:not(.jt2-focus) #sheld #jt2-foot:not(.is-rolling,.has-resume,.jt2-paused) .jt2-roll {display:none}
+body.jt2-active.jt2-desk #sheld #jt2-foot:is(.is-rolling,.has-resume,.jt2-paused),
+body.jt2-active.jt2-desk.jt2-focus #sheld #jt2-foot {padding-block:3px;min-height:42px}
+body.jt2-active.jt2-desk #sheld #chat.jt2-rolling{will-change:translate}
+body.jt2-active.jt2-desk #jt2-panel[data-page=plans] {height:min(850px,calc(100dvh - 30px))}
+body.jt2-active.jt2-desk.jt3-sheet #jt2-panel {left:auto;right:calc(var(--jt2-air) + var(--jt2-dock) + 16px)}
+body.jt2-active.jt2-desk.jt3-icons #jt2-dock>.jt2-tool {min-height:30px;flex:0 1 43px}
+body.jt2-active.jt2-desk.jt3-icons #jt2-dock>.jt2-tool span{display:none}
+body.jt2-active.jt2-desk.jt3-pin #jt2-dock:not(:hover,:focus-within) {opacity:1}
+/* With pinned host drawers the list can outgrow a short window. */
+body.jt2-active.jt2-desk #jt2-dock.jt3-many {justify-content:safe center;overflow-y:auto;scrollbar-width:none}
+body.jt2-active.jt2-desk:not(.jt3-icons) #jt2-dock.jt3-many>.jt2-tool {flex-shrink:0;flex-basis:clamp(44px,5.6dvh,60px)}
+body.jt2-active.jt2-desk.jt3-icons #top-settings-holder>#jt2-return span {display:none}
+body.jt2-active.jt2-desk #sheld #chat>.mes:not(:hover,:focus-within,.jt3-expanded)>.jt3-margin {opacity:.13}
+@media(max-height:465px){
+    body.jt2-active.jt2-desk #jt2-dock {justify-content:safe flex-start;overflow-y:auto;scrollbar-width:none}
+    body.jt2-active.jt2-desk #jt2-panel {max-height:calc(100dvh - 12px);padding-block:0}
+    body.jt2-active.jt2-desk #jt2-panel>header,body.jt2-active.jt2-desk #jt2-panel>footer {padding-block:4px}
+}
+@media(hover:hover){
+    body.jt2-active #jt2-panel .jt2-plan:hover {border-color:var(--mark)}
+}
+@media(prefers-reduced-motion:reduce){body.jt2-active #jt2-dock{transition:none!important}}
+
+/* Small mouse windows still use the rail. Open a sheet to its left. */
+body.jt2-active.jt2-desk.jt3-sheet.jt2-open #jt2-dock {left:auto;right:9px}
+/* In a short or narrow window let the reader see the paragraph being tried.
+   The preview uses the original six buttons, including their keyboard focus. */
+body.jt2-active #jt2-panel button.jt3-expand{display:none}
+body.jt2-active.jt2-desk.jt3-sheet #jt2-panel[data-sheet=preview] {
+    /* The live host can make body a zero-height fixed containing block. */
+    top:calc(100dvh - 14px);bottom:auto;transform:translateY(-100%);height:auto;padding:0 0 12px;
+    /* Leave the host's lower right notice column and the dock usable. */
+    right:auto;left:clamp(12px,calc(50vw - var(--jt2-panel) / 2),calc(100vw - var(--jt2-panel) - 358px));
+}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview]>header {padding:7px 12px;gap:8px}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] :is(.jt2-tabs,footer,#jt2-title),
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] .jt2-content>:not(#jt2-plans),
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] #jt2-plans .jt2-plan>:not(strong){display:none}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] button.jt3-expand {
+    display:inline-flex;order:-1;margin-right:auto;gap:5px;font-size:13px;color:var(--jt-accent);min-height:35px
+}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] .jt2-content {padding:0 12px;overflow:visible}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] #jt2-plans {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] #jt2-plans .jt2-plan {
+    height:42px;justify-content:center;align-items:center;padding:3px 1px;box-shadow:none;border-radius:8px
+}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] .jt2-plan strong {font-size:14px}
+body.jt2-active.jt2-desk #jt2-panel[data-sheet=preview] #jt2-plans .jt2-plan[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--mark)}
+@media(max-width:1000px),(max-height:599px) {
+    body.jt2-active.jt2-desk.jt2-standard:not(.jt2-native) {--topBarBlockSize:0px}
+    body.jt2-active.jt2-desk.jt2-standard:not(.jt2-native) :is(#top-bar,#top-settings-holder){height:0;box-shadow:none;border:none}
+    body.jt2-active.jt2-desk.jt2-native #top-settings-holder>#jt2-return {
+        margin:0;flex:1 1 0;min-width:0;width:auto;height:var(--jt-height);background:none;box-shadow:none;border:0
+    }
+    body.jt2-active.jt2-desk.jt2-native #top-settings-holder>#jt2-return span{display:none}
+}
+
+/* A temporary control strip must not shift the first visible paragraph. */
+body.jt2-active.jt2-desk:not(.jt2-focus) #sheld.jt3-extra-foot #jt2-foot {
+    height:42px;margin-top:-41px;box-shadow:0 -1px var(--jt2-edge);
+}
+body.jt2-active.jt2-desk:not(.jt2-focus) #sheld.jt3-extra-foot>#chat {
+    padding-bottom:calc(41px + var(--jt2-note-gap));scroll-padding-bottom:calc(55px + var(--jt2-note-gap));
+}

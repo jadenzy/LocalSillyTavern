@@ -8,8 +8,6 @@ import { sync as writeFileAtomicSync } from 'write-file-atomic';
 import { imageSize as sizeOf } from 'image-size';
 
 import { getConfigValue, invalidateFirefoxCache } from '../util.js';
-import { getThumbnailResolution, isAnimatedWebP, isAnimatedApng, thumbnailDimensions as dimensions } from './image-metadata.js';
-import { ResizeStrategy } from '@jimp/plugin-resize';
 
 export const publicRouter = express.Router();
 export const apiRouter = express.Router();
@@ -22,9 +20,46 @@ const quality = Math.min(100, Math.max(1, parseInt(getConfigValue('thumbnails.qu
 const pngFormat = String(getConfigValue('thumbnails.format', 'jpg')).toLowerCase().trim() === 'png';
 
 /**
- * @typedef {'bg' | 'avatar' | 'persona'} ThumbnailType
+ * @typedef {'avatar' | 'persona'} ThumbnailType
  */
 
+/** @type {Record<ThumbnailType, number[]>} */
+const dimensions = {
+    'avatar': getConfigValue('thumbnails.dimensions.avatar', [96, 144]),
+    'persona': getConfigValue('thumbnails.dimensions.persona', [96, 144]),
+};
+
+/**
+ * Gets the configured resolution for a given thumbnail type.
+ * @param {ThumbnailType} type Thumbnail type
+ * @returns {number} Resolution (width * height)
+ */
+function getThumbnailResolution(type) {
+    const dims = dimensions[type];
+    if (Array.isArray(dims) && dims.length >= 2) {
+        return Number(dims[0]) * Number(dims[1]);
+    }
+    return 0;
+}
+
+/**
+ * Checks if a buffer contains an animated PNG (APNG) by looking for the 'acTL' chunk.
+ * @param {Buffer} buffer The file buffer.
+ * @returns {boolean}
+ */
+function isAnimatedApng(buffer) {
+    return buffer.subarray(0, 200).includes('acTL');
+}
+
+/**
+ * Checks if a WebP buffer is animated by looking for 'ANIM' or 'ANMF' chunks.
+ * @param {Buffer} buffer The WebP file buffer (can be full file or header)
+ * @returns {boolean} True if the WebP is animated
+ */
+function isAnimatedWebP(buffer) {
+    const headerBuffer = buffer.length > 200 ? buffer.subarray(0, 200) : buffer;
+    return headerBuffer.includes('ANIM') || headerBuffer.includes('ANMF');
+}
 
 /**
  * Gets a path to thumbnail folder based on the type.
@@ -36,9 +71,6 @@ function getThumbnailFolder(directories, type) {
     let thumbnailFolder;
 
     switch (type) {
-        case 'bg':
-            thumbnailFolder = directories.thumbnailsBg;
-            break;
         case 'avatar':
             thumbnailFolder = directories.thumbnailsAvatar;
             break;
@@ -60,9 +92,6 @@ function getOriginalFolder(directories, type) {
     let originalFolder;
 
     switch (type) {
-        case 'bg':
-            originalFolder = directories.backgrounds;
-            break;
         case 'avatar':
             originalFolder = directories.characters;
             break;
@@ -94,7 +123,7 @@ export function invalidateThumbnail(directories, type, file) {
 /**
  * Generates or retrieves a thumbnail for a given file.
  * @param {import('../users.js').UserDirectoryList} directories - User's directory configuration.
- * @param {ThumbnailType} type - Type of thumbnail ('bg', 'avatar', 'persona').
+ * @param {ThumbnailType} type - Type of thumbnail ('avatar', 'persona').
  * @param {string} file - The filename of the image.
  * @param {boolean} [forceGenerate=false] - Whether to force generation even if a thumbnail exists.
  * @param {boolean|null} [isKnownAnimated=null] - If true, skips generation. If false, assumes static. If null, checks.
@@ -211,22 +240,9 @@ async function processSingleImage(file, originalFolder, thumbnailFolder, type) {
         const thumbImage = image.clone();
         const thumbnailResolution = getThumbnailResolution(type);
 
-        if (type === 'bg') {
-            const [configWidth, configHeight] = dimensions[type];
-            const targetPixelArea = configWidth * configHeight;
-
-            // Calculate thumbnail dimensions to maintain target pixel area while preserving aspect ratio
-            // For aspect ratio w:h, if area = w*h and ratio = w/h, then:
-            // w = sqrt(area * ratio) and h = sqrt(area / ratio)
-            const thumbWidth = Math.round(Math.sqrt(targetPixelArea * aspectRatio));
-            const thumbHeight = Math.round(Math.sqrt(targetPixelArea / aspectRatio));
-
-            thumbImage.resize({ w: thumbWidth, h: thumbHeight, mode: ResizeStrategy.BILINEAR });
-        } else if (type === 'avatar' || type === 'persona') {
-            // Crop and resize to fixed dimensions
-            const [configWidth, configHeight] = dimensions[type];
-            thumbImage.cover({ w: configWidth, h: configHeight });
-        }
+        // Crop and resize to fixed dimensions
+        const [configWidth, configHeight] = dimensions[type];
+        thumbImage.cover({ w: configWidth, h: configHeight });
 
         const buffer = pngFormat
             ? await thumbImage.getBuffer(JimpMime.png)
@@ -250,7 +266,7 @@ publicRouter.get('/', async function (request, response) {
     try {
         const { file: rawFile, type, animated } = request.query;
         if (typeof rawFile !== 'string' || typeof type !== 'string') return response.sendStatus(400);
-        if (!(type === 'bg' || type === 'avatar' || type === 'persona')) {
+        if (!(type === 'avatar' || type === 'persona')) {
             return response.sendStatus(400);
         }
 

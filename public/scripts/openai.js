@@ -484,7 +484,7 @@ const default_settings = {
     openrouter_middleout: openrouter_middleout_types.ON,
     tool_reasoning_mode: tool_reasoning_modes.DISABLED,
     reverse_proxy: '',
-    chat_completion_source: chat_completion_sources.OPENAI,
+    chat_completion_source: chat_completion_sources.CUSTOM,
     max_context_unlocked: false,
     show_external_models: false,
     proxy_password: '',
@@ -2920,6 +2920,10 @@ export async function createGenerationParameters(settings, model, type, messages
     }
 
     if (settings.chat_completion_source === chat_completion_sources.CUSTOM) {
+        // Optional extensions to the OpenAI protocol are only sent when they are turned on.
+        if (settings.min_p_openai > 0) generate_data.min_p = Number(settings.min_p_openai);
+        if (settings.top_k_openai > 0) generate_data.top_k = Number(settings.top_k_openai);
+        if (settings.repetition_penalty_openai > 1) generate_data.repetition_penalty = Number(settings.repetition_penalty_openai);
         generate_data.custom_url = settings.custom_url;
         generate_data.custom_include_body = substituteParams(settings.custom_include_body);
         generate_data.custom_exclude_body = substituteParams(settings.custom_exclude_body);
@@ -3110,6 +3114,8 @@ export async function createGenerationParameters(settings, model, type, messages
         delete generate_data.temperature;
         delete generate_data.top_p;
         delete generate_data.top_k;
+        delete generate_data.min_p;
+        delete generate_data.repetition_penalty;
         delete generate_data.frequency_penalty;
         delete generate_data.presence_penalty;
         // Keep reasoning_effort for the native Claude source, where the backend maps it to
@@ -4272,9 +4278,9 @@ export class ChatCompletion {
  * @param {ChatCompletionSettings} settings Settings to migrate
  */
 function migrateChatCompletionSettings(settings) {
+    settings.chat_completion_source = chat_completion_sources.CUSTOM;
     const migrateMap = [
         { oldKey: 'names_in_completion', oldValue: true, newKey: 'names_behavior', newValue: character_names_behavior.COMPLETION },
-        { oldKey: 'chat_completion_source', oldValue: 'palm', newKey: 'chat_completion_source', newValue: chat_completion_sources.MAKERSUITE },
         { oldKey: 'custom_prompt_post_processing', oldValue: custom_prompt_post_processing_types.CLAUDE, newKey: 'custom_prompt_post_processing', newValue: custom_prompt_post_processing_types.MERGE },
         { oldKey: 'ai21_model', oldValue: /^j2-/, newKey: 'ai21_model', newValue: 'jamba-large' },
         { oldKey: 'google_model', oldValue: 'gemini-3.1-flash-lite-preview', newKey: 'google_model', newValue: 'gemini-3.1-flash-lite' },
@@ -6098,66 +6104,7 @@ async function onConnectButtonClick(e) {
 }
 
 function toggleChatCompletionForms() {
-    if (oai_settings.chat_completion_source == chat_completion_sources.CLAUDE) {
-        $('#model_claude_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.OPENAI) {
-        if (oai_settings.show_external_models && (!Array.isArray(model_list) || model_list.length == 0)) {
-            // Wait until the models list is loaded so that we could show a proper saved model
-        } else {
-            $('#model_openai_select').trigger('change');
-        }
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.MAKERSUITE) {
-        $('#model_google_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.VERTEXAI) {
-        $('#model_vertexai_select').trigger('change');
-        // Update UI based on authentication mode
-        onVertexAIAuthModeChange.call($('#vertexai_auth_mode')[0]);
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.OPENROUTER) {
-        $('#model_openrouter_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.AI21) {
-        $('#model_ai21_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.MISTRALAI) {
-        $('#model_mistralai_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.COHERE) {
-        $('#model_cohere_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.PERPLEXITY) {
-        $('#model_perplexity_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.GROQ) {
-        $('#model_groq_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.CHUTES) {
-        $('#model_chutes_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.SILICONFLOW) {
-        $('#model_siliconflow_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.MINIMAX) {
-        $('#model_minimax_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.ELECTRONHUB) {
-        $('#model_electronhub_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.NANOGPT) {
-        $('#model_nanogpt_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.CUSTOM) {
-        $('#model_custom_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.DEEPSEEK) {
-        $('#model_deepseek_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.AIMLAPI) {
-        $('#model_aimlapi_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.XAI) {
-        $('#model_xai_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.POLLINATIONS) {
-        $('#pollinations_key_section').toggle(oai_settings.pollinations_endpoint === POLLINATIONS_ENDPOINT.AUTHENTICATED);
-        $('#model_pollinations_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.MOONSHOT) {
-        $('#model_moonshot_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.FIREWORKS) {
-        $('#model_fireworks_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.COMETAPI) {
-        $('#model_cometapi_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.AZURE_OPENAI) {
-        $('#azure_openai_model').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.ZAI) {
-        $('#model_zai_select').trigger('change');
-    } else if (oai_settings.chat_completion_source == chat_completion_sources.WORKERS_AI) {
-        $('#model_workers_ai_select').trigger('change');
-    }
+    $('#model_custom_select').trigger('change');
 
     $('[data-source]').each(function () {
         const mode = $(this).data('source-mode');
@@ -6817,7 +6764,7 @@ export function initOpenAI() {
 
     $('#repetition_penalty_openai').on('input', function () {
         oai_settings.repetition_penalty_openai = Number($(this).val());
-        $('#repetition_penalty_counter_openai').val(Number($(this).val()));
+        $('#repetition_penalty_counter_openai').val(Number($(this).val()).toFixed(2));
         saveSettingsDebounced();
     });
 
@@ -6967,7 +6914,8 @@ export function initOpenAI() {
     $('#chat_completion_source').on('change', function () {
         cancelStatusCheck('Chat Completion source changed');
         model_list = [];
-        oai_settings.chat_completion_source = String($(this).find(':selected').val());
+        oai_settings.chat_completion_source = chat_completion_sources.CUSTOM;
+        $(this).val(chat_completion_sources.CUSTOM);
         toggleChatCompletionForms();
         saveSettingsDebounced();
         reconnectOpenAi();

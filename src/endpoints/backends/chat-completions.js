@@ -2396,6 +2396,10 @@ router.post('/generate', async function (request, response) {
             apiKey = readSecret(request.user.directories, SECRET_KEYS.CUSTOM, request.body.secret_id);
             headers = {};
             bodyParams = {
+                min_p: request.body.min_p,
+                // llama.cpp and LM Studio only read repeat_penalty, other servers use repetition_penalty.
+                repetition_penalty: request.body.repetition_penalty,
+                repeat_penalty: request.body.repetition_penalty,
                 logprobs: request.body.logprobs,
                 top_logprobs: undefined,
             };

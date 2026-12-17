@@ -1,0 +1,86 @@
+import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import express from 'express';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { setConfigFilePath } from '../src/util.js';
+
+const upstream = jest.fn(async () => ({ ok: true, json: async () => ({ choices: [] }) }));
+jest.unstable_mockModule('node-fetch', () => ({ default: upstream }));
+jest.unstable_mockModule('../src/endpoints/secrets.js', () => ({ readSecret: jest.fn(), SECRET_KEYS: {} }));
+jest.unstable_mockModule('../src/users.js', () => ({ getCookieSecret: jest.fn() }));
+jest.unstable_mockModule('../src/endpoints/google.js', () => ({ getVertexAIAuth: jest.fn(), getProjectIdFromServiceAccount: jest.fn() }));
+jest.unstable_mockModule('../src/endpoints/tokenizers.js', () => ({
+    getTokenizerModel: jest.fn(),
+    getSentencepiceTokenizer: jest.fn(),
+    getTiktokenTokenizer: jest.fn(),
+    getWebTokenizer: jest.fn(),
+    sentencepieceTokenizers: {},
+    webTokenizers: {},
+    TEXT_COMPLETION_MODELS: [],
+}));
+
+describe('custom chat completion requests', () => {
+    let server;
+
+    beforeAll(async () => {
+        setConfigFilePath(fileURLToPath(new URL('../default/config.yaml', import.meta.url)));
+        const { router } = await import('../src/endpoints/backends/chat-completions.js');
+        const app = express();
+        app.use(express.json());
+        app.use((req, res, next) => {
+            req.user = { directories: {} };
+            next();
+        });
+        app.use(router);
+        server = app.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+    });
+
+    afterAll(async () => {
+        if (server) await new Promise(resolve => server.close(resolve));
+    });
+
+    async function sendRequest(params) {
+        upstream.mockClear();
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_completion_source: 'custom',
+                custom_url: 'https://example.invalid/v1',
+                model: 'local-model',
+                messages: [{ role: 'user', content: 'Test' }],
+                ...params,
+            }),
+        });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ choices: [] });
+        expect(upstream).toHaveBeenCalledTimes(1);
+        return JSON.parse(upstream.mock.calls[0][1].body);
+    }
+
+    test('passes the sampling values to the custom model', async () => {
+        const params = { temperature: 0.7, frequency_penalty: -0.25, presence_penalty: 0.3, min_p: 0.045, top_k: 40 };
+        expect(await sendRequest(params)).toMatchObject(params);
+    });
+
+    test('sends the repetition penalty under both names used by local servers', async () => {
+        const body = await sendRequest({ repetition_penalty: 1.15 });
+        expect(body).toMatchObject({ repetition_penalty: 1.15, repeat_penalty: 1.15 });
+    });
+
+    test('does not add unsupported samplers when omitted', async () => {
+        const body = await sendRequest({ frequency_penalty: 0 });
+        expect(body.frequency_penalty).toBe(0);
+        expect(body).not.toHaveProperty('min_p');
+        expect(body).not.toHaveProperty('top_k');
+        expect(body).not.toHaveProperty('repetition_penalty');
+        expect(body).not.toHaveProperty('repeat_penalty');
+    });
+
+    test('honors explicit custom parameter overrides and exclusions', async () => {
+        const body = await sendRequest({ min_p: 0.02, top_k: 50, custom_include_body: 'min_p: 0.1', custom_exclude_body: '- top_k' });
+        expect(body.min_p).toBe(0.1);
+        expect(body).not.toHaveProperty('top_k');
+    });
+});

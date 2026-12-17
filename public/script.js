@@ -16,23 +16,19 @@ import { userStatsHandler, statMesProcess, initStats } from './scripts/stats.js'
 import {
     generateKoboldWithStreaming,
     kai_settings,
-    loadKoboldSettings,
     getKoboldGenerationData,
     kai_flags,
     koboldai_settings,
     koboldai_setting_names,
-    initKoboldSettings,
 } from './scripts/kai-settings.js';
 
 import {
     textgenerationwebui_settings as textgen_settings,
-    loadTextGenSettings,
     generateTextGenWithStreaming,
     getTextGenGenerationData,
     textgen_types,
     parseTextgenLogprobs,
     parseTabbyLogprobs,
-    initTextGenSettings,
 } from './scripts/textgen-settings.js';
 
 import {
@@ -117,13 +113,11 @@ import {
     generateNovelWithStreaming,
     getNovelGenerationData,
     getKayraMaxContextTokens,
-    loadNovelSettings,
     nai_settings,
     adjustNovelInstructionPrompt,
     parseNovelAILogprobs,
     novelai_settings,
     novelai_setting_names,
-    initNovelAISettings,
 } from './scripts/nai-settings.js';
 
 import {
@@ -134,14 +128,10 @@ import {
 
 import {
     horde_settings,
-    loadHordeSettings,
     generateHorde,
-    getStatusHorde,
-    getHordeModels,
     adjustHordeGenerationParams,
     isHordeGenerationNotAllowed,
     MIN_LENGTH,
-    initHorde,
 } from './scripts/horde.js';
 
 import {
@@ -187,7 +177,7 @@ import {
 } from './scripts/utils.js';
 import { debounce_timeout, GENERATION_TYPE_TRIGGERS, IGNORE_SYMBOL, inject_ids, MEDIA_DISPLAY, MEDIA_SOURCE, MEDIA_TYPE, OVERSWIPE_BEHAVIOR, SCROLL_BEHAVIOR, SWIPE_DIRECTION, SWIPE_SOURCE, SWIPE_STATE } from './scripts/constants.js';
 
-import { cancelDebouncedMetadataSave, doDailyExtensionUpdatesCheck, extension_settings, initExtensions, loadExtensionSettings, runGenerationInterceptors } from './scripts/extensions.js';
+import { cancelDebouncedMetadataSave, extension_settings, initExtensions, loadExtensionSettings, runGenerationInterceptors } from './scripts/extensions.js';
 import { COMMENT_NAME_DEFAULT, CONNECT_API_MAP, executeSlashCommandsOnChatInput, initDefaultSlashCommands, initSlashCommandAutoComplete, isExecutingCommandsFromChatInput, pauseScriptExecution, stopScriptExecution, UNIQUE_APIS } from './scripts/slash-commands.js';
 import { initMacroAutoComplete } from './scripts/autocomplete/MacroAutoComplete.js';
 import {
@@ -243,10 +233,8 @@ import {
     updatePersonaConnectionsAvatarList,
     isPersonaPanelOpen,
 } from './scripts/personas.js';
-import { getBackgrounds, initBackgrounds, loadBackgroundSettings, background_settings } from './scripts/backgrounds.js';
 import { loader } from './scripts/action-loader.js';
 import { BulkEditOverlay } from './scripts/BulkEditOverlay.js';
-import { initTextGenModels } from './scripts/textgen-models.js';
 import { appendFileContent, hasPendingFileAttachment, populateFileAttachment, decodeStyleTags, encodeStyleTags, isExternalMediaAllowed, preserveNeutralChat, restoreNeutralChat, formatCreatorNotes, initChatUtilities, addDOMPurifyHooks } from './scripts/chats.js';
 import { getPresetManager, initPresetManager } from './scripts/preset-manager.js';
 import { evaluateMacros, getLastMessageId, initMacros } from './scripts/macros.js';
@@ -260,7 +248,6 @@ import { INTERACTABLE_CONTROL_CLASS, initKeyboard } from './scripts/keyboard.js'
 import { initDynamicStyles } from './scripts/dynamic-styles.js';
 import { initInputMarkdown } from './scripts/input-md-formatting.js';
 import { AbortReason } from './scripts/util/AbortReason.js';
-import { initSystemPrompts } from './scripts/sysprompt.js';
 import { registerExtensionSlashCommands as initExtensionSlashCommands } from './scripts/extensions-slashcommands.js';
 import { ToolManager } from './scripts/tool-calling.js';
 import { addShowdownPatch } from './scripts/util/showdown-patch.js';
@@ -626,7 +613,8 @@ export let recentSwipes = 0;
 
 export let extension_prompts = {};
 
-export let main_api;// = "kobold";
+// SillyTavern uses 'openai' for every Chat Completion provider.
+export const main_api = 'openai';
 let abortController = new AbortController();
 
 //css
@@ -697,7 +685,7 @@ async function firstLoadInit() {
         const tokenData = await tokenResponse.json();
         token = tokenData.token;
     } catch {
-        toastr.error(t`Couldn't get CSRF token. Please refresh the page.`, t`Error`, { timeOut: 0, extendedTimeOut: 0, preventDuplicates: true });
+        toastr.error('无法获取 CSRF 令牌，请刷新页面。', '错误', { timeOut: 0, extendedTimeOut: 0, preventDuplicates: true });
         throw new Error('Initialization failed');
     }
 
@@ -708,12 +696,12 @@ async function firstLoadInit() {
     splashLogo.src = '/img/logo.png';
     splashLogo.alt = 'SillyTavern';
     splashLogo.className = 'splash-logo';
-    splashLogo.ariaLabel = t`SillyTavern Logo`;
+    splashLogo.ariaLabel = 'SillyTavern 徽标';
 
     const splashMessage = document.createElement('h2');
     splashMessage.className = 'splash-message';
-    splashMessage.textContent = t`Initializing…`;
-    splashMessage.dataset.i18n = 'Initializing…';
+    // The splash screen is shown before the translation file loads.
+    splashMessage.textContent = '正在初始化…';
 
     initLoaderOverlay.prepend(splashLogo);
     initLoaderOverlay.appendChild(splashMessage);
@@ -735,15 +723,15 @@ async function firstLoadInit() {
     await getClientVersion();
     await initSecrets();
     await readSecretState();
-    await initLocales();
+    try {
+        await initLocales();
+    } catch (error) {
+        splashMessage.textContent = '简体中文界面加载失败，请刷新页面重试。';
+        throw error;
+    }
     initChatUtilities();
     initDefaultSlashCommands();
-    initTextGenModels();
     initOpenAI();
-    initTextGenSettings();
-    initKoboldSettings();
-    initNovelAISettings();
-    initSystemPrompts();
     await initExtensions();
     initExtensionSlashCommands();
     ToolManager.initToolSlashCommands();
@@ -757,15 +745,12 @@ async function firstLoadInit() {
     initBookmarks();
     await getUserAvatars(true, user_avatar);
     await getCharacters();
-    await getBackgrounds();
     await initTokenizers();
-    initBackgrounds();
     initAuthorsNote();
     await initPersonas();
     await initSlashCommandAutoComplete();
     initMacroAutoComplete();
     initWorldInfo();
-    initHorde();
     initRossMods();
     initStats();
     initCfg();
@@ -783,7 +768,6 @@ async function firstLoadInit() {
     initAccessibility();
     initSwipePicker();
     addDebugFunctions();
-    doDailyExtensionUpdatesCheck();
     await eventSource.emit(event_types.APP_INITIALIZED);
     await initLoaderHandle.hide();
     await fixViewport();
@@ -7751,120 +7735,10 @@ export async function openCharacterChat(file_name) {
     await createOrEditCharacter(new CustomEvent('newChat'));
 }
 
-////////// OPTIMZED MAIN API CHANGE FUNCTION ////////////
-
-export function changeMainAPI(api = null) {
-    const selectedVal = api ?? $('#main_api').val();
-    //console.log(selectedVal);
-    const apiElements = {
-        'koboldhorde': {
-            apiStreaming: $('#NULL_SELECTOR'),
-            apiSettings: $('#kobold_api-settings'),
-            apiConnector: $('#kobold_horde'),
-            apiPresets: $('#kobold_api-presets'),
-            apiRanges: $('#range_block'),
-            maxContextElem: $('#max_context_block'),
-            amountGenElem: $('#amount_gen_block'),
-        },
-        'kobold': {
-            apiStreaming: $('#streaming_kobold_block'),
-            apiSettings: $('#kobold_api-settings'),
-            apiConnector: $('#kobold_api'),
-            apiPresets: $('#kobold_api-presets'),
-            apiRanges: $('#range_block'),
-            maxContextElem: $('#max_context_block'),
-            amountGenElem: $('#amount_gen_block'),
-        },
-        'textgenerationwebui': {
-            apiStreaming: $('#streaming_textgenerationwebui_block'),
-            apiSettings: $('#textgenerationwebui_api-settings'),
-            apiConnector: $('#textgenerationwebui_api'),
-            apiPresets: $('#textgenerationwebui_api-presets'),
-            apiRanges: $('#range_block_textgenerationwebui'),
-            maxContextElem: $('#max_context_block'),
-            amountGenElem: $('#amount_gen_block'),
-        },
-        'novel': {
-            apiStreaming: $('#streaming_novel_block'),
-            apiSettings: $('#novel_api-settings'),
-            apiConnector: $('#novel_api'),
-            apiPresets: $('#novel_api-presets'),
-            apiRanges: $('#range_block_novel'),
-            maxContextElem: $('#max_context_block'),
-            amountGenElem: $('#amount_gen_block'),
-        },
-        'openai': {
-            apiStreaming: $('#NULL_SELECTOR'),
-            apiSettings: $('#openai_settings'),
-            apiConnector: $('#openai_api'),
-            apiPresets: $('#openai_api-presets'),
-            apiRanges: $('#range_block_openai'),
-            maxContextElem: $('#max_context_block'),
-            amountGenElem: $('#amount_gen_block'),
-        },
-    };
-    //console.log('--- apiElements--- ');
-    //console.log(apiElements);
-
-    //first, disable everything so the old elements stop showing
-    for (const apiName in apiElements) {
-        const apiObj = apiElements[apiName];
-        //do not hide items to then proceed to immediately show them.
-        if (selectedVal === apiName) {
-            continue;
-        }
-        apiObj.apiSettings.css('display', 'none');
-        apiObj.apiConnector.css('display', 'none');
-        apiObj.apiRanges.css('display', 'none');
-        apiObj.apiPresets.css('display', 'none');
-        apiObj.apiStreaming.css('display', 'none');
-    }
-
-    //then, find and enable the active item.
-    //This is split out of the loop so that different apis can share settings divs
-    let activeItem = apiElements[selectedVal];
-
-    activeItem.apiStreaming.css('display', 'block');
-    activeItem.apiSettings.css('display', 'block');
-    activeItem.apiConnector.css('display', 'block');
-    activeItem.apiRanges.css('display', 'block');
-    activeItem.apiPresets.css('display', 'block');
-
-    if (selectedVal === 'openai') {
-        activeItem.apiPresets.css('display', 'flex');
-    }
-
-    if (selectedVal === 'textgenerationwebui' || selectedVal === 'novel') {
-        console.debug('enabling amount_gen for ooba/novel');
-        activeItem.amountGenElem.find('input').prop('disabled', false);
-        activeItem.amountGenElem.css('opacity', 1.0);
-    }
-
-    //custom because streaming has been moved up under response tokens, which exists inside common settings block
-    if (selectedVal === 'novel') {
-        $('#ai_module_block_novel').css('display', 'block');
-    } else {
-        $('#ai_module_block_novel').css('display', 'none');
-    }
-
-    $('#prompt_cost_block').toggle(selectedVal === 'textgenerationwebui' && textgen_settings.type === textgen_types.OPENROUTER);
-
-    // Hide common settings for OpenAI
-    console.debug('value?', selectedVal);
-    if (selectedVal == 'openai') {
-        console.debug('hiding settings?');
-        $('#common-gen-settings-block').css('display', 'none');
-    } else {
-        $('#common-gen-settings-block').css('display', 'block');
-    }
-
-    main_api = selectedVal;
+/** Refresh the active Chat Completion connection after a settings or secret change. */
+export function changeMainAPI() {
     setOnlineStatus('no_connection');
 
-    if (main_api == 'koboldhorde') {
-        getStatusHorde();
-        getHordeModels(true);
-    }
     validateDisabledSamplers();
     setupChatCompletionPromptManager(oai_settings);
     forceCharacterEditorTokenize();
@@ -7927,6 +7801,7 @@ export async function getSettings(initLoaderHandle = null) {
     const data = await response.json();
     if (data.result != 'file not find' && data.settings) {
         settings = JSON.parse(data.settings);
+        settings.main_api = main_api;
         if (settings.username !== undefined && settings.username !== '') {
             name1 = settings.username;
             $('#your_name').text(name1);
@@ -7948,20 +7823,9 @@ export async function getSettings(initLoaderHandle = null) {
         $('#swipes-checkbox').prop('checked', swipes); /// swipecode
         refreshSwipeButtons();
 
-        // Kobold
-        loadKoboldSettings(data, settings.kai_settings ?? settings, settings);
-
-        // Novel
-        loadNovelSettings(data, settings.nai_settings ?? settings);
-
-        // TextGen
-        await loadTextGenSettings(data, settings);
-
-        // OpenAI
+        // Image captioning and other extensions can still reuse saved local model addresses.
+        Object.assign(textgen_settings, settings.textgenerationwebui_settings);
         loadOpenAISettings(data, settings.oai_settings ?? settings);
-
-        // Horde
-        loadHordeSettings(settings);
 
         // Load power user settings
         await loadPowerUserSettings(settings, data);
@@ -7972,34 +7836,12 @@ export async function getSettings(initLoaderHandle = null) {
         // Load character tags
         loadTagsSettings(settings);
 
-        // Load background
-        loadBackgroundSettings(settings);
-
         // Load proxy presets
         loadProxyPresets(settings);
 
         // Allow subscribers to mutate settings
         await eventSource.emit(event_types.SETTINGS_LOADED_AFTER, settings);
 
-        // Set context size after loading power user (may override the max value)
-        $('#max_context').val(max_context);
-        $('#max_context_counter').val(max_context);
-
-        $('#amount_gen').val(amount_gen);
-        $('#amount_gen_counter').val(amount_gen);
-
-        //Load which API we are using
-        if (settings.main_api == undefined) {
-            settings.main_api = 'kobold';
-        }
-
-        if (settings.main_api == 'poe') {
-            settings.main_api = 'openai';
-        }
-
-        main_api = settings.main_api;
-        $('#main_api').val(main_api);
-        $(`#main_api option[value=${main_api}]`).attr('selected', 'true');
         changeMainAPI();
 
         //Load User's Name and Avatar
@@ -8025,13 +7867,7 @@ export async function getSettings(initLoaderHandle = null) {
             await eventSource.emit(event_types.EXTENSION_SETTINGS_LOADED);
         } else {
             Object.assign(extension_settings, (settings.extension_settings ?? {}));
-            $('#third_party_extension_button').addClass('disabled');
-            $('#extensions_details').addClass('disabled');
-            $('#extensions_connect').addClass('disabled');
-            $('#extensions_notify_updates').attr('disabled', 'disabled');
-            $('#extensions_autoconnect').attr('disabled', 'disabled');
-            $('#extensions_url').attr('disabled', 'disabled');
-            $('#extensions_api_key').attr('disabled', 'disabled');
+            $('#extensions-settings-button').hide();
         }
 
         firstRun = !!settings.firstRun;
@@ -8080,15 +7916,14 @@ export async function saveSettings(loopCounter = 0) {
         world_info_settings: getWorldInfoSettings(),
         textgenerationwebui_settings: textgen_settings,
         swipes: swipes,
-        horde_settings: horde_settings,
+        horde_settings: settings.horde_settings,
         power_user: power_user,
         extension_settings: extension_settings,
         tags: tags,
         tag_map: tag_map,
-        nai_settings: nai_settings,
-        kai_settings: kai_settings,
+        nai_settings: settings.nai_settings,
+        kai_settings: settings.kai_settings,
         oai_settings: oai_settings,
-        background: background_settings,
         proxies: proxies,
         selected_proxy: selected_proxy,
     };
@@ -12148,6 +11983,16 @@ jQuery(async function () {
     $(document).on('click', '.drawer-opener', doDrawerOpenClick);
 
     $('.drawer-toggle').on('click', doNavbarIconClick);
+
+    $('.chat_home_button').on('click', async function () {
+        const buttons = $('.chat_home_button');
+        buttons.prop('disabled', true);
+        try {
+            await closeCurrentChat();
+        } finally {
+            buttons.prop('disabled', false);
+        }
+    });
 
     $('html').on('touchstart mousedown', async function (e) {
         const clickTarget = $(e.target);

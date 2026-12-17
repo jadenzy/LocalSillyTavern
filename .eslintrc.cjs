@@ -71,6 +71,7 @@ module.exports = {
         '**/.git/**',
         'public/lib/**',
         'public/scripts/extensions/third-party/**',
+        'public/scripts/extensions/jiangting-reader/**',
         'backups/**',
         'data/**',
         'cache/**',
@@ -78,8 +79,6 @@ module.exports = {
         'docker/**',
         'plugins/**',
         '**/*.min.js',
-        'public/scripts/extensions/quick-reply/lib/**',
-        'public/scripts/extensions/tts/lib/**',
     ],
     rules: {
         'jsdoc/no-undefined-types': ['warn', { disableReporting: true, markVariablesAsUsed: true }],

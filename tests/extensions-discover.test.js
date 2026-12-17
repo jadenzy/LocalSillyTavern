@@ -56,6 +56,7 @@ describe('extensions discover', () => {
         const response = await fetch(`${baseUrl}/discover`);
         expect(response.status).toBe(200);
         const extensions = await response.json();
+        expect(extensions.filter(x => x.type === 'system').map(x => x.name)).toEqual(['assets', 'jiangting-reader']);
         const names = extensions.map(x => x.name);
         expect(names).toContain('third-party/Valid-Extension');
         expect(names).not.toContain('third-party/Deleted-Husk');

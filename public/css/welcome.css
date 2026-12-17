@@ -2,6 +2,12 @@
     display: none;
 }
 
+/* The home page only lists chats, so there is nothing to type into and nowhere to go back to. */
+#sheld:has(> #chat > .welcomePanel) > #form_sheld,
+body:has(> #sheld > #chat > .welcomePanel) .chat_home_button {
+    display: none;
+}
+
 .welcomePanel {
     display: flex;
     flex-direction: column;
@@ -37,36 +43,17 @@ body.hideChatAvatars .welcomePanel .recentChatList .recentChat .avatar {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
 }
 
 .welcomePanel .recentChatsTitle {
-    flex-grow: 1;
     font-size: calc(var(--mainFontSize) * 1.15);
     font-weight: 600;
 }
 
-.welcomePanel .welcomeHeaderTitle {
-    margin: 0;
-    flex-grow: 1;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-}
-
-.welcomePanel .welcomeHeaderVersionDisplay {
-    font-size: calc(var(--mainFontSize) * 1.3);
-    font-weight: 600;
-    flex-grow: 1;
-}
-
-.welcomePanel .welcomeHeaderLogo {
-    width: 30px;
-    height: 30px;
-}
-
 .welcomePanel .welcomeShortcuts {
+    margin-inline-start: auto;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;

@@ -1,0 +1,19 @@
+{
+    "display_name": "江汀 · 书房",
+    "loading_order": 94,
+    "requires": [],
+    "optional": [],
+    "author": "江汀",
+    "version": "3.1.0",
+    "homePage": "https://github.com/xianxing475/jiangting-reader",
+    "minimum_client_version": "1.18.0",
+    "js": "index.js",
+    "css": "study.css",
+    "hooks": {
+        "activate": "activate",
+        "enable": "activate",
+        "install": "install",
+        "disable": "deactivate",
+        "delete": "deactivate"
+    }
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
     <base href="/">
@@ -42,36 +42,36 @@
                     <div id="userSelectBlock" class="flex-container flexFlowColumn alignItemsCenter">
                         <h2 id="logoBlock" class="flex-container">
                             <img src="img/logo.png" alt="SillyTavern" class="logo">
-                            <span>Welcome to SillyTavern</span>
+                            <span>欢迎来到 SillyTavern</span>
                         </h2>
                         <h3 id="normalLoginPrompt">
-                            Select an Account
+                            选择账户
                         </h3>
                         <h3 id="discreetLoginPrompt">
-                            Enter Login Details
+                            输入登录信息
                         </h3>
                         <div id="userListBlock" class="wide100p">
                             <div id="userList" class="flex-container justifySpaceEvenly"></div>
                             <div id="handleEntryBlock" style="display:none;" class="flex-container flexFlowColumn alignItemsCenter">
-                                <input id="userHandle" class="text_pole" type="text" placeholder="User handle" autocomplete="username">
+                                <input id="userHandle" class="text_pole" type="text" placeholder="用户名" autocomplete="username">
                             </div>
                             <div id="passwordEntryBlock" style="display:none;"
                                 class="flex-container flexFlowColumn alignItemsCenter">
-                                <input id="userPassword" class="text_pole" type="password" placeholder="Password" autocomplete="current-password">
-                                <a id="recoverPassword" href="#" onclick="return false;">Forgot password?</a>
+                                <input id="userPassword" class="text_pole" type="password" placeholder="密码" autocomplete="current-password">
+                                <a id="recoverPassword" href="#" onclick="return false;">忘记密码？</a>
                                 <div class="flex-container">
-                                    <div id="loginButton" class="menu_button">Login</div>
+                                    <div id="loginButton" class="menu_button">登录</div>
                                 </div>
                             </div>
                             <div id="passwordRecoveryBlock" style="display:none;" class="flex-container flexFlowColumn alignItemsCenter">
                                 <div id="recoverMessage">
-                                    Recovery code has been posted to the server console.
+                                    恢复码已显示在服务器控制台中。
                                 </div>
-                                <input id="recoveryCode" class="text_pole" type="text" placeholder="Recovery code">
-                                <input id="newPassword" class="text_pole" type="password" placeholder="New password" autocomplete="new-password">
+                                <input id="recoveryCode" class="text_pole" type="text" placeholder="恢复码">
+                                <input id="newPassword" class="text_pole" type="password" placeholder="新密码" autocomplete="new-password">
                                 <div class="flex-container flexGap10">
-                                    <div id="sendRecovery" class="menu_button">Send</div>
-                                    <div id="cancelRecovery" class="menu_button">Cancel</div>
+                                    <div id="sendRecovery" class="menu_button">发送</div>
+                                    <div id="cancelRecovery" class="menu_button">取消</div>
                                 </div>
                             </div>
                         </div>

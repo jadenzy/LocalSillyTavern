@@ -256,7 +256,6 @@ router.post('/get', (request, response) => {
         .sort((a, b) => a.localeCompare(b));
     const world_names = worldFiles.map(item => path.parse(item).name);
 
-    const themes = readAndParseFromDirectory(request.user.directories.themes);
     const movingUIPresets = readAndParseFromDirectory(request.user.directories.movingUI);
     const quickReplyPresets = readAndParseFromDirectory(request.user.directories.quickreplies);
 
@@ -276,7 +275,6 @@ router.post('/get', (request, response) => {
         openai_setting_names,
         textgenerationwebui_presets,
         textgenerationwebui_preset_names,
-        themes,
         movingUIPresets,
         quickReplyPresets,
         instruct,

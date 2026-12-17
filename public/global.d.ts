@@ -1,7 +1,6 @@
 import libs from './lib';
 import getContext from './scripts/st-context';
-import { power_user, getThemeObject } from './scripts/power-user';
-import { QuickReplyApi } from './scripts/extensions/quick-reply/api/QuickReplyApi';
+import { power_user } from './scripts/power-user';
 import { oai_settings } from './scripts/openai';
 import { textgenerationwebui_settings } from './scripts/textgen-settings';
 import { FileAttachment } from './scripts/chats';
@@ -21,7 +20,6 @@ declare global {
     type MessageTimestamp = string | number | Date;
     type Character = import('./scripts/char-data').v1CharData;
     type ChatMessageExtra = BaseMessageExtra & Partial<ReasoningMessageExtra> & Record<string, any>;
-    type Theme = ReturnType<typeof getThemeObject>;
 
     interface Group {
         id: string;
@@ -171,7 +169,6 @@ declare global {
 
     var pdfjsLib;
     var ePub;
-    var quickReplyApi: QuickReplyApi;
 
     var SillyTavern: {
         getContext(): typeof getContext;
@@ -181,8 +178,6 @@ declare global {
 
     // Jquery plugins
     interface JQuery {
-        nanogallery2(options?: any): JQuery;
-        nanogallery2(method: string, options?: any): JQuery;
         pagination(method: 'getCurrentPageNum'): number;
         pagination(method: string, options?: any): JQuery;
         pagination(options?: any): JQuery;

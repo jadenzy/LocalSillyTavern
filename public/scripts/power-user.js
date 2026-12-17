@@ -39,7 +39,6 @@ import {
 } from './group-chats.js';
 import {
     instruct_presets,
-    loadInstructMode,
     names_behavior_types,
     selectInstructPreset,
     updateBindModelTemplatesState,
@@ -50,7 +49,7 @@ import { tokenizers } from './tokenizers.js';
 import { BIAS_CACHE } from './logit-bias.js';
 import { renderTemplateAsync } from './templates.js';
 
-import { countOccurrences, debounce, delay, download, getFileText, getSanitizedFilename, getStringHash, isOdd, isTrueBoolean, onlyUnique, resetScrollHeight, shuffle, sortMoments, stringToRange, timestampToMoment } from './utils.js';
+import { countOccurrences, debounce, delay, getSanitizedFilename, getStringHash, isOdd, isTrueBoolean, onlyUnique, resetScrollHeight, shuffle, sortMoments, stringToRange, timestampToMoment } from './utils.js';
 import { FILTER_TYPES } from './filters.js';
 import { PARSER_FLAG, SlashCommandParser } from './slash-commands/SlashCommandParser.js';
 import { SlashCommand } from './slash-commands/SlashCommand.js';
@@ -59,15 +58,13 @@ import { AUTOCOMPLETE_SELECT_KEY, AUTOCOMPLETE_STATE, AUTOCOMPLETE_WIDTH } from 
 import { SlashCommandEnumValue, enumTypes } from './slash-commands/SlashCommandEnumValue.js';
 import { commonEnumProviders, enumIcons } from './slash-commands/SlashCommandCommonEnumsProvider.js';
 import { POPUP_TYPE, callGenericPopup, fixToastrForDialogs } from './popup.js';
-import { loadSystemPrompts } from './sysprompt.js';
 import { fuzzySearchCategories } from './filters.js';
 import { accountStorage } from './util/AccountStorage.js';
-import { extractDominantColor, generateThemePalette, deriveBackgroundName } from './util/ThemeGenerator.js';
+import { getReaderSettings, loadReaderPalette, readerPalettes as themes } from './reader-theme.js';
 import { DEFAULT_REASONING_TEMPLATE, loadReasoningTemplates } from './reasoning.js';
 import { bindModelTemplates } from './chat-templates.js';
 import { IMAGE_OVERSWIPE, MEDIA_DISPLAY } from './constants.js';
 import { t } from './i18n.js';
-import { getBackgroundPath, isCustomBackgroundUrl } from './backgrounds.js';
 import { persona_description_positions as _persona_description_positions } from './personas.js';
 
 export const toastPositionClasses = [
@@ -174,7 +171,7 @@ export const power_user = {
     movingUIState: {},
     movingUIPreset: '',
     noShadows: false,
-    theme: 'Default (Dark) 1.7.1',
+    theme: themes[0].name,
 
     gestures: true,
     auto_swipe: false,
@@ -342,7 +339,8 @@ export const power_user = {
     image_overswipe: IMAGE_OVERSWIPE.GENERATE,
 };
 
-let themes = [];
+let readerCSS = '';
+let paletteRequest = 0;
 let movingUIPresets = [];
 /** @type {ContextSettings[]} */
 export let context_presets = [];
@@ -1154,7 +1152,7 @@ function applyCustomCSS() {
         style.setAttribute('id', styleId);
         document.head.appendChild(style);
     }
-    style.innerHTML = power_user.custom_css;
+    style.textContent = readerCSS + '\n' + power_user.custom_css;
 }
 
 function applyBlurStrength() {
@@ -1209,235 +1207,51 @@ function isMediaDisplayReloadNeeded() {
     return hasUnprocessedMediaMessages;
 }
 
-/**
- * Shows a toast notification prompting the user to reload the chat if media display settings have changed
- * and there are messages with media attachments that haven't been processed with the new display format.
- */
-function showMediaDisplayReloadPrompt() {
-    if (!isMediaDisplayReloadNeeded()) {
-        return;
+const readerColors = [
+    { key: 'main_text_color', selector: '#main-text-color-picker', type: 'main' },
+    { key: 'italics_text_color', selector: '#italics-color-picker', type: 'italics' },
+    { key: 'underline_text_color', selector: '#underline-color-picker', type: 'underline' },
+    { key: 'quote_text_color', selector: '#quote-color-picker', type: 'quote' },
+    { key: 'blur_tint_color', selector: '#blur-tint-color-picker', type: 'blurTint' },
+    { key: 'chat_tint_color', selector: '#chat-tint-color-picker', type: 'chatTint' },
+    { key: 'user_mes_blur_tint_color', selector: '#user-mes-blur-tint-color-picker', type: 'userMesBlurTint' },
+    { key: 'bot_mes_blur_tint_color', selector: '#bot-mes-blur-tint-color-picker', type: 'botMesBlurTint' },
+    { key: 'shadow_color', selector: '#shadow-color-picker', type: 'shadow' },
+    { key: 'border_color', selector: '#border-color-picker', type: 'border' },
+];
+
+function applyReaderColors() {
+    for (const { key, selector, type } of readerColors) {
+        $(selector).attr('color', power_user[key]);
+        applyThemeColor(type);
     }
-    toastr.info(
-        t`Reload the chat to apply the changes. Click here to reload.`,
-        t`Media Style changed`,
-        { onclick: () => void reloadCurrentChat() },
-    );
 }
 
-function applyTheme(name) {
-    const theme = themes.find(x => x.name == name);
-
-    if (!theme) {
+async function applyTheme(name) {
+    // A faster second selection must win even if the first image arrives last.
+    const request = ++paletteRequest;
+    let palette;
+    try {
+        palette = await loadReaderPalette(name);
+    } catch (error) {
+        if (request === paletteRequest) {
+            $('#themes').val(power_user.theme);
+            toastr.error(String(error));
+        }
         return;
     }
+    if (request !== paletteRequest) return;
 
-    const themeProperties = [
-        { key: 'main_text_color', selector: '#main-text-color-picker', type: 'main' },
-        { key: 'italics_text_color', selector: '#italics-color-picker', type: 'italics' },
-        { key: 'underline_text_color', selector: '#underline-color-picker', type: 'underline' },
-        { key: 'quote_text_color', selector: '#quote-color-picker', type: 'quote' },
-        { key: 'blur_tint_color', selector: '#blur-tint-color-picker', type: 'blurTint' },
-        { key: 'chat_tint_color', selector: '#chat-tint-color-picker', type: 'chatTint' },
-        { key: 'user_mes_blur_tint_color', selector: '#user-mes-blur-tint-color-picker', type: 'userMesBlurTint' },
-        { key: 'bot_mes_blur_tint_color', selector: '#bot-mes-blur-tint-color-picker', type: 'botMesBlurTint' },
-        { key: 'shadow_color', selector: '#shadow-color-picker', type: 'shadow' },
-        { key: 'border_color', selector: '#border-color-picker', type: 'border' },
-        {
-            key: 'blur_strength',
-            action: () => {
-                applyBlurStrength();
-            },
-        },
-        {
-            key: 'custom_css',
-            action: () => {
-                applyCustomCSS();
-            },
-        },
-        {
-            key: 'shadow_width',
-            action: () => {
-                applyShadowWidth();
-            },
-        },
-        {
-            key: 'font_scale',
-            action: () => {
-                applyFontScale('forced');
-            },
-        },
-        {
-            key: 'fast_ui_mode',
-            action: () => {
-                switchUiMode();
-            },
-        },
-        {
-            key: 'waifuMode',
-            action: () => {
-                switchWaifuMode();
-            },
-        },
-        {
-            key: 'chat_display',
-            action: () => {
-                applyChatDisplay();
-            },
-        },
-        {
-            key: 'toastr_position',
-            action: () => {
-                applyToastrPosition();
-            },
-        },
-        {
-            key: 'avatar_style',
-            action: () => {
-                applyAvatarStyle();
-            },
-        },
-        {
-            key: 'noShadows',
-            action: () => {
-                applyNoShadows();
-            },
-        },
-        {
-            key: 'chat_width',
-            action: () => {
-                // If chat width is not set, set it to 50
-                if (!power_user.chat_width) {
-                    power_user.chat_width = 50;
-                }
-                applyChatWidth('forced');
-            },
-        },
-        {
-            key: 'timer_enabled',
-            action: () => {
-                switchTimer();
-            },
-        },
-        {
-            key: 'timestamps_enabled',
-            action: () => {
-                switchTimestamps();
-            },
-        },
-        {
-            key: 'timestamp_model_icon',
-            action: () => {
-                switchIcons();
-            },
-        },
-        {
-            key: 'message_token_count_enabled',
-            action: () => {
-                switchTokenCount();
-            },
-        },
-        {
-            key: 'mesIDDisplay_enabled',
-            action: () => {
-                switchMesIDDisplay();
-            },
-        },
-        {
-            key: 'hideChatAvatars_enabled',
-            action: () => {
-                switchHideChatAvatars();
-            },
-        },
-        {
-            key: 'expand_message_actions',
-            action: () => {
-                switchMessageActions();
-            },
-        },
-        {
-            key: 'enableZenSliders',
-            action: () => {
-                switchMessageActions();
-            },
-        },
-        {
-            key: 'enableLabMode',
-            action: () => {
-                switchMessageActions();
-            },
-        },
-        {
-            key: 'hotswap_enabled',
-            action: () => {
-                switchHotswap();
-            },
-        },
-        {
-            key: 'bogus_folders',
-            action: () => {
-                $('#bogus_folders').prop('checked', power_user.bogus_folders);
-                printCharactersDebounced();
-            },
-        },
-        {
-            key: 'zoomed_avatar_magnification',
-            action: () => {
-                $('#zoomed_avatar_magnification').prop('checked', power_user.zoomed_avatar_magnification);
-                printCharactersDebounced();
-            },
-        },
-        {
-            key: 'reduced_motion',
-            action: () => {
-                $('#reduced_motion').prop('checked', power_user.reduced_motion);
-                switchReducedMotion();
-            },
-        },
-        {
-            key: 'compact_input_area',
-            action: () => {
-                $('#compact_input_area').prop('checked', power_user.compact_input_area);
-                switchCompactInputArea();
-            },
-        },
-        {
-            key: 'show_swipe_num_all_messages',
-            action: () => {
-                $('#show_swipe_num_all_messages').prop('checked', power_user.show_swipe_num_all_messages);
-                switchSwipeNumAllMessages();
-            },
-        },
-        {
-            key: 'click_to_edit',
-            action: () => {
-                $('#click_to_edit').prop('checked', power_user.click_to_edit);
-            },
-        },
-        {
-            key: 'media_display',
-            action: (oldValue, newValue) => {
-                $('#media_display').val(power_user.media_display);
-                if (oldValue !== newValue) {
-                    showMediaDisplayReloadPrompt();
-                }
-            },
-        },
-    ];
-
-    for (const { key, selector, type, action } of themeProperties) {
-        if (theme[key] !== undefined) {
-            const oldValue = power_user[key];
-            const newValue = theme[key];
-            power_user[key] = newValue;
-            if (selector) $(selector).attr('color', newValue);
-            if (type) applyThemeColor(type);
-            if (action) action(oldValue, newValue);
-        } else {
-            console.debug(`Empty theme key: ${key}`);
-        }
+    power_user.theme = palette.theme;
+    $('#themes').val(palette.theme);
+    readerCSS = palette.css;
+    applyCustomCSS();
+    // Palettes share layout defaults. Keep the user's typography and chat layout.
+    for (const { key } of readerColors) {
+        power_user[key] = palette.defaults[key];
     }
-
-    console.log('theme applied: ' + name);
+    applyReaderColors();
+    saveSettingsDebounced();
 }
 
 async function applyMovingUIPreset(name) {
@@ -1475,7 +1289,6 @@ async function showDebugMenu() {
 export function applyPowerUserSettings() {
     switchUiMode();
     applyFontScale('forced');
-    applyThemeColor();
     applyChatWidth('forced');
     applyAvatarStyle();
     applyBlurStrength();
@@ -1563,8 +1376,10 @@ export async function loadPowerUserSettings(settings, data) {
             settings.power_user.tag_sort_mode = settings.power_user.auto_sort_tags ? tag_sort_mode.ALPHABETICAL : tag_sort_mode.MANUAL;
             delete settings.power_user.auto_sort_tags;
         }
-        Object.assign(power_user, settings.power_user);
     }
+    const palette = await loadReaderPalette(settings.power_user?.theme);
+    readerCSS = palette.css;
+    Object.assign(power_user, getReaderSettings(settings.power_user, palette));
 
     if (power_user.stscript === undefined) {
         power_user.stscript = defaultStscript;
@@ -1599,10 +1414,6 @@ export async function loadPowerUserSettings(settings, data) {
 
         // Cleanup old flags
         delete power_user.stscript.autocomplete_style;
-    }
-
-    if (data.themes !== undefined) {
-        themes = data.themes;
     }
 
     if (data.movingUIPresets !== undefined) {
@@ -1765,16 +1576,7 @@ export async function loadPowerUserSettings(settings, data) {
     $('#shadow_width').val(power_user.shadow_width);
     $('#shadow_width_counter').val(power_user.shadow_width);
 
-    $('#main-text-color-picker').attr('color', power_user.main_text_color);
-    $('#italics-color-picker').attr('color', power_user.italics_text_color);
-    $('#underline-color-picker').attr('color', power_user.underline_text_color);
-    $('#quote-color-picker').attr('color', power_user.quote_text_color);
-    $('#blur-tint-color-picker').attr('color', power_user.blur_tint_color);
-    $('#chat-tint-color-picker').attr('color', power_user.chat_tint_color);
-    $('#user-mes-blur-tint-color-picker').attr('color', power_user.user_mes_blur_tint_color);
-    $('#bot-mes-blur-tint-color-picker').attr('color', power_user.bot_mes_blur_tint_color);
-    $('#shadow-color-picker').attr('color', power_user.shadow_color);
-    $('#border-color-picker').attr('color', power_user.border_color);
+    applyReaderColors();
     $('#reduced_motion').prop('checked', power_user.reduced_motion);
     $('#auto-connect-checkbox').prop('checked', power_user.auto_connect);
     $('#auto-load-chat-checkbox').prop('checked', power_user.auto_load_chat);
@@ -1784,13 +1586,8 @@ export async function loadPowerUserSettings(settings, data) {
     $('#media_display').val(power_user.media_display);
     $('#image_overswipe').val(power_user.image_overswipe);
 
-    for (const theme of themes) {
-        const option = document.createElement('option');
-        option.value = theme.name;
-        option.innerText = theme.name;
-        option.selected = theme.name == power_user.theme;
-        $('#themes').append(option);
-    }
+    const themeSelector = document.getElementById('themes');
+    themeSelector.replaceChildren(...themes.map(({ name }) => new Option(name, name, false, name === power_user.theme)));
 
     for (const movingUIPreset of movingUIPresets) {
         const option = document.createElement('option');
@@ -1805,9 +1602,7 @@ export async function loadPowerUserSettings(settings, data) {
     switchReducedMotion();
     switchCompactInputArea();
     reloadMarkdownProcessor();
-    await loadInstructMode(data);
     await loadContextSettings();
-    await loadSystemPrompts(data);
     await loadReasoningTemplates(data);
     loadMaxContextUnlocked();
     switchWaifuMode();
@@ -2378,220 +2173,6 @@ export function sortEntitiesList(entities, forceSearch, filterHelper = null) {
     });
 }
 
-/**
- * Updates the current UI theme file.
- */
-async function updateTheme() {
-    await saveTheme(power_user.theme);
-    toastr.success('Theme saved.');
-}
-
-async function deleteTheme() {
-    const themeName = power_user.theme;
-
-    if (!themeName) {
-        toastr.info('No theme selected.');
-        return;
-    }
-
-    const template = $(await renderTemplateAsync('themeDelete', { themeName }));
-    const confirm = await callGenericPopup(template, POPUP_TYPE.CONFIRM);
-
-    if (!confirm) {
-        return;
-    }
-
-    const response = await fetch('/api/themes/delete', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify({ name: themeName }),
-    });
-
-    if (!response.ok) {
-        toastr.error('Failed to delete theme. Check the console for more information.');
-        return;
-    }
-
-    const themeIndex = themes.findIndex(x => x.name == themeName);
-
-    if (themeIndex !== -1) {
-        themes.splice(themeIndex, 1);
-        $(`#themes option[value="${themeName}"]`).remove();
-        power_user.theme = themes[0]?.name;
-        saveSettingsDebounced();
-        if (power_user.theme) {
-            applyTheme(power_user.theme);
-        }
-        toastr.success('Theme deleted.');
-    }
-}
-
-/**
- * Exports the current theme to a file.
- */
-async function exportTheme() {
-    const themeFile = await saveTheme(power_user.theme);
-    const fileName = `${themeFile.name}.json`;
-    download(JSON.stringify(themeFile, null, 4), fileName, 'application/json');
-}
-
-/**
- * Imports a theme from a file.
- * @param {File} file File to import.
- * @returns {Promise<void>} A promise that resolves when the theme is imported.
- */
-async function importTheme(file) {
-    if (!file) {
-        return;
-    }
-
-    const fileText = await getFileText(file);
-    const parsed = JSON.parse(fileText);
-
-    if (!parsed.name) {
-        throw new Error('Missing name');
-    }
-
-    if (themes.some(t => t.name === parsed.name)) {
-        throw new Error('Theme with that name already exists');
-    }
-
-    if (typeof parsed.custom_css === 'string' && parsed.custom_css.includes('@import')) {
-        const template = $(await renderTemplateAsync('themeImportWarning'));
-        const confirm = await callGenericPopup(template, POPUP_TYPE.CONFIRM);
-        if (!confirm) {
-            throw new Error('Theme contains @import lines');
-        }
-    }
-
-    themes.push(parsed);
-    await saveTheme(parsed.name, getNewTheme(parsed));
-    const option = document.createElement('option');
-    option.selected = false;
-    option.value = parsed.name;
-    option.innerText = parsed.name;
-    $('#themes').append(option);
-    saveSettingsDebounced();
-    toastr.success(parsed.name, 'Theme imported');
-}
-
-/**
- * Saves the current theme to the server.
- * @param {string|undefined} name Theme name. If undefined, a popup will be shown to enter a name.
- * @param {object|undefined} theme Theme object. If undefined, the current theme will be saved.
- * @returns {Promise<object>} A promise that resolves when the theme is saved.
- */
-async function saveTheme(name = undefined, theme = undefined) {
-    if (typeof name !== 'string') {
-        const newName = await callGenericPopup('Enter a theme preset name:', POPUP_TYPE.INPUT, power_user.theme);
-
-        if (!newName) {
-            return;
-        }
-
-        name = await getSanitizedFilename(String(newName));
-    }
-
-    if (typeof theme !== 'object') {
-        theme = getThemeObject(name);
-    }
-
-    const response = await fetch('/api/themes/save', {
-        method: 'POST',
-        headers: getRequestHeaders(),
-        body: JSON.stringify(theme),
-    });
-
-    if (!response.ok) {
-        toastr.error('Check the server connection and reload the page to prevent data loss.', 'Theme could not be saved');
-        console.error('Theme could not be saved', response);
-        throw new Error('Theme could not be saved');
-    }
-
-    const themeIndex = themes.findIndex(x => x.name == name);
-
-    if (themeIndex == -1) {
-        themes.push(theme);
-        const option = document.createElement('option');
-        option.selected = true;
-        option.value = name;
-        option.innerText = name;
-        $('#themes').append(option);
-    } else {
-        themes[themeIndex] = theme;
-        $(`#themes option[value="${name}"]`).prop('selected', true);
-    }
-
-    power_user.theme = name;
-    saveSettingsDebounced();
-
-    return theme;
-}
-
-/**
- * Gets a snapshot of the current theme settings.
- * @param {string} name Name of the theme
- */
-export function getThemeObject(name) {
-    return {
-        name,
-        blur_strength: power_user.blur_strength,
-        main_text_color: power_user.main_text_color,
-        italics_text_color: power_user.italics_text_color,
-        underline_text_color: power_user.underline_text_color,
-        quote_text_color: power_user.quote_text_color,
-        blur_tint_color: power_user.blur_tint_color,
-        chat_tint_color: power_user.chat_tint_color,
-        user_mes_blur_tint_color: power_user.user_mes_blur_tint_color,
-        bot_mes_blur_tint_color: power_user.bot_mes_blur_tint_color,
-        shadow_color: power_user.shadow_color,
-        shadow_width: power_user.shadow_width,
-        border_color: power_user.border_color,
-        font_scale: power_user.font_scale,
-        fast_ui_mode: power_user.fast_ui_mode,
-        waifuMode: power_user.waifuMode,
-        avatar_style: power_user.avatar_style,
-        chat_display: power_user.chat_display,
-        toastr_position: power_user.toastr_position,
-        noShadows: power_user.noShadows,
-        chat_width: power_user.chat_width,
-        timer_enabled: power_user.timer_enabled,
-        timestamps_enabled: power_user.timestamps_enabled,
-        timestamp_model_icon: power_user.timestamp_model_icon,
-
-        mesIDDisplay_enabled: power_user.mesIDDisplay_enabled,
-        hideChatAvatars_enabled: power_user.hideChatAvatars_enabled,
-        message_token_count_enabled: power_user.message_token_count_enabled,
-        expand_message_actions: power_user.expand_message_actions,
-        enableZenSliders: power_user.enableZenSliders,
-        enableLabMode: power_user.enableLabMode,
-        hotswap_enabled: power_user.hotswap_enabled,
-        custom_css: power_user.custom_css,
-        bogus_folders: power_user.bogus_folders,
-        zoomed_avatar_magnification: power_user.zoomed_avatar_magnification,
-        reduced_motion: power_user.reduced_motion,
-        compact_input_area: power_user.compact_input_area,
-        show_swipe_num_all_messages: power_user.show_swipe_num_all_messages,
-        click_to_edit: power_user.click_to_edit,
-        media_display: power_user.media_display,
-    };
-}
-
-/**
- * Applies imported theme properties to the theme object.
- * @param {object} parsed Parsed object to get the theme from.
- * @returns {Theme} Theme assigned to the parsed object.
- */
-function getNewTheme(parsed) {
-    const theme = getThemeObject(parsed.name);
-    for (const key in parsed) {
-        if (Object.hasOwn(theme, key)) {
-            theme[key] = parsed[key];
-        }
-    }
-    return theme;
-}
-
 async function saveMovingUI() {
     const popupResult = await callGenericPopup('Enter a name for the MovingUI Preset:', POPUP_TYPE.INPUT);
 
@@ -2659,10 +2240,7 @@ async function resetMovablePanels(type) {
         'right-nav-panel',
         'WorldInfo',
         'floatingPrompt',
-        'expression-holder',
         'groupMemberListPopout',
-        'summaryExtensionPopout',
-        'gallery',
         'logprobsViewer',
         'cfgConfig',
     ];
@@ -2893,67 +2471,6 @@ function doResetPanels() {
     return '';
 }
 
-async function setAvgBG(args) {
-    const nameOverride = args?.name ? String(args.name).trim() : '';
-    const bgOverride = args?.bg ? String(args.bg).trim() : '';
-    const force = isTrueBoolean(args?.force?.toString());
-
-    let bgUrl;
-
-    if (bgOverride) {
-        // Use the specified background file
-        const isCustom = isCustomBackgroundUrl(bgOverride);
-        bgUrl = isCustom ? bgOverride : getBackgroundPath(bgOverride);
-    } else {
-        // Use the currently active background
-        bgUrl = $('#bg1')
-            .css('background-image')
-            .replace(/^url\(['"]?/, '')
-            .replace(/['"]?\)$/, '');
-    }
-
-    if (!bgUrl || bgUrl === 'none') {
-        toastr.warning('No background image set.');
-        return '';
-    }
-
-    // Build theme name from background filename or use override
-    const bgName = deriveBackgroundName(bgUrl);
-    const themeName = nameOverride || `bgcol - ${bgName}`;
-
-    // Check if a theme with the same name already exists
-    if (themes.some(t => t.name === themeName) && !force) {
-        toastr.warning('Pass "force=true" to overwrite.', `A theme named "${themeName}" already exists.`);
-        return '';
-    }
-
-    const bgimg = new Image();
-    bgimg.crossOrigin = 'anonymous';
-    bgimg.src = bgUrl;
-
-    await new Promise((resolve, reject) => {
-        bgimg.onload = resolve;
-        bgimg.onerror = () => reject(new Error('Failed to load background image'));
-    });
-
-    // Extract dominant vivid color using Oklch-weighted sampling
-    const dominantRgb = extractDominantColor(bgimg);
-
-    // Generate a full theme palette from the dominant color
-    const palette = generateThemePalette(dominantRgb);
-
-    // Create theme object from current settings, then override colors
-    const theme = getThemeObject(themeName);
-    Object.assign(theme, palette);
-
-    // Save as a new theme
-    await saveTheme(themeName, theme);
-    applyTheme(themeName);
-
-    toastr.success(`Theme "${themeName}" generated and applied.`);
-    return '';
-}
-
 async function setThemeCallback(_, themeName) {
     if (!themeName) {
         // allow reporting of the theme name if called without args
@@ -2973,14 +2490,11 @@ async function setThemeCallback(_, themeName) {
     const theme = results[0]?.item;
 
     if (!theme) {
-        toastr.warning(`Could not find theme with name: ${themeName}`);
+        toastr.warning(`未找到书房配色「${themeName}」`);
         return;
     }
 
-    power_user.theme = theme.name;
-    applyTheme(theme.name);
-    $('#themes').val(theme.name);
-    saveSettingsDebounced();
+    await applyTheme(theme.name);
     return '';
 }
 
@@ -3451,71 +2965,16 @@ jQuery(() => {
         saveSettingsDebounced();
     });
 
-    $('#main-text-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.main_text_color = evt.detail.rgba;
-        applyThemeColor('main');
-        saveSettingsDebounced();
-    });
-
-    $('#italics-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.italics_text_color = evt.detail.rgba;
-        applyThemeColor('italics');
-        saveSettingsDebounced();
-    });
-
-    $('#underline-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.underline_text_color = evt.detail.rgba;
-        applyThemeColor('underline');
-        saveSettingsDebounced();
-    });
-
-    $('#quote-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.quote_text_color = evt.detail.rgba;
-        applyThemeColor('quote');
-        saveSettingsDebounced();
-    });
-
-    $('#blur-tint-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.blur_tint_color = evt.detail.rgba;
-        applyThemeColor('blurTint');
-        saveSettingsDebounced();
-    });
-
-    $('#chat-tint-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.chat_tint_color = evt.detail.rgba;
-        applyThemeColor('chatTint');
-        saveSettingsDebounced();
-    });
-
-    $('#user-mes-blur-tint-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.user_mes_blur_tint_color = evt.detail.rgba;
-        applyThemeColor('userMesBlurTint');
-        saveSettingsDebounced();
-    });
-
-    $('#bot-mes-blur-tint-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.bot_mes_blur_tint_color = evt.detail.rgba;
-        applyThemeColor('botMesBlurTint');
-        saveSettingsDebounced();
-    });
-
-    $('#shadow-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.shadow_color = evt.detail.rgba;
-        applyThemeColor('shadow');
-        saveSettingsDebounced();
-    });
-
-    $('#border-color-picker').on('change', (/** @type {ColorPickerEvent} */ evt) => {
-        power_user.border_color = evt.detail.rgba;
-        applyThemeColor('border');
-        saveSettingsDebounced();
-    });
+    for (const { key, selector, type } of readerColors) {
+        $(selector).on('change', (/** @type {ColorPickerEvent} */ evt) => {
+            power_user[key] = evt.detail.rgba;
+            applyThemeColor(type);
+            saveSettingsDebounced();
+        });
+    }
 
     $('#themes').on('change', function () {
-        const themeSelected = String($(this).find(':selected').val());
-        power_user.theme = themeSelected;
-        applyTheme(themeSelected);
-        saveSettingsDebounced();
+        void applyTheme(String($(this).val()));
     });
 
     $('#movingUIPresets').on('change', async function () {
@@ -3526,9 +2985,6 @@ jQuery(() => {
         saveSettingsDebounced();
     });
 
-    $('#ui-preset-save-button').on('click', () => saveTheme());
-    $('#ui-preset-update-button').on('click', () => updateTheme());
-    $('#ui-preset-delete-button').on('click', () => deleteTheme());
     $('#movingui-preset-save-button').on('click', saveMovingUI);
 
     $('#never_resize_avatars').on('input', function () {
@@ -4056,30 +3512,6 @@ jQuery(() => {
         saveSettingsDebounced();
     });
 
-    $('#ui_preset_import_button').on('click', function () {
-        $('#ui_preset_import_file').trigger('click');
-    });
-
-    $('#ui_preset_import_file').on('change', async function () {
-        const inputElement = this instanceof HTMLInputElement && this;
-
-        try {
-            const file = inputElement?.files?.[0];
-            await importTheme(file);
-        } catch (error) {
-            console.error('Error importing UI theme', error);
-            toastr.error(String(error), 'Failed to import UI theme');
-        } finally {
-            if (inputElement) {
-                inputElement.value = null;
-            }
-        }
-    });
-
-    $('#ui_preset_export_button').on('click', async function () {
-        await exportTheme();
-    });
-
     $('#media_display').on('input', async function () {
         power_user.media_display = $(this).val().toString();
         saveSettingsDebounced();
@@ -4215,59 +3647,16 @@ jQuery(() => {
         aliases: ['resetui'],
     }));
     SlashCommandParser.addCommandObject(SlashCommand.fromProps({
-        name: 'bgcol',
-        callback: setAvgBG,
-        namedArgumentList: [
-            SlashCommandNamedArgument.fromProps({
-                name: 'force',
-                description: 'force generation even if a theme with the same name already exists',
-                typeList: [ARGUMENT_TYPE.BOOLEAN],
-                defaultValue: 'false',
-                enumList: commonEnumProviders.boolean('trueFalse')(),
-            }),
-            SlashCommandNamedArgument.fromProps({
-                name: 'name',
-                description: 'override the generated theme name',
-                typeList: [ARGUMENT_TYPE.STRING],
-            }),
-            SlashCommandNamedArgument.fromProps({
-                name: 'bg',
-                description: 'background image filename to use instead of the current one',
-                typeList: [ARGUMENT_TYPE.STRING],
-                enumProvider: commonEnumProviders.backgrounds,
-            }),
-        ],
-        helpString: 'Generates a new theme based on a dominant color of the specified background image. Saves as "bgcol - background name".',
-    }));
-    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
         name: 'theme',
         callback: setThemeCallback,
         unnamedArgumentList: [
             SlashCommandArgument.fromProps({
-                description: 'theme name',
+                description: '江汀书房配色',
                 typeList: [ARGUMENT_TYPE.STRING],
                 enumProvider: () => themes.map(theme => new SlashCommandEnumValue(theme.name)),
             }),
         ],
-        helpString: `
-        <div>
-            Sets a UI theme by name.
-        </div>
-        <div>
-            If no theme name is is provided, this will return the currently active theme.
-        </div>
-        <div>
-            <strong>Example:</strong>
-            <ul>
-                <li>
-                    <pre><code>/theme Cappuccino</code></pre>
-                </li>
-                <li>
-                    <pre><code>/theme</code></pre>
-                </li>
-            </ul>
-        </div>
-    `,
+        helpString: '切换江汀书房配色，例如 <code>/theme 江汀 · 晴川</code>。不指定配色时返回当前配色名称。',
     }));
     SlashCommandParser.addCommandObject(SlashCommand.fromProps({
         name: 'css-var',
@@ -4277,7 +3666,6 @@ jQuery(() => {
             const targetSelector = {
                 chat: '#chat',
                 background: '#bg1',
-                gallery: '#gallery',
                 zoomedAvatar: 'div.zoomed_avatar',
             }[args.to || 'chat'];
 
@@ -4322,7 +3710,6 @@ jQuery(() => {
                     new SlashCommandEnumValue('chat', null, enumTypes.enum, enumIcons.message),
                     new SlashCommandEnumValue('background', null, enumTypes.enum, enumIcons.image),
                     new SlashCommandEnumValue('zoomedAvatar', null, enumTypes.enum, enumIcons.character),
-                    new SlashCommandEnumValue('gallery', null, enumTypes.enum, enumIcons.image),
                 ],
                 defaultValue: 'chat',
             }),

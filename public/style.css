@@ -13,7 +13,6 @@
 @import url(css/welcome.css);
 @import url(css/data-maid.css);
 @import url(css/secrets.css);
-@import url(css/backgrounds.css);
 @import url(css/chat-backups.css);
 @import url(css/streaming-display.css);
 
@@ -628,10 +627,7 @@ input[type='checkbox']:focus-visible {
     text-align: center;
 }
 
-.mes_translate,
-.sd_message_gen,
-.mes_ghost,
-.mes_narrate {
+.mes_ghost {
     display: none;
 }
 
@@ -789,6 +785,69 @@ hr {
     min-height: 100px;
     min-width: 100px;
     width: var(--sheldWidth);
+}
+
+.chat_home_button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: var(--SmartThemeBodyColor);
+    background: none;
+    cursor: pointer;
+}
+
+.chat_home_button svg {
+    width: 22px;
+    height: 22px;
+    max-width: 100%;
+}
+
+#top-settings-holder > .chat_home_button {
+    display: none;
+}
+
+/* The arrow sits in the page margin, so it never covers the text. */
+#sheld > .chat_home_button {
+    --size: min(36px, var(--jt-margin, 36px) - 4px);
+    position: absolute;
+    z-index: 31; /* above #chat */
+    top: 10px;
+    left: calc((var(--jt-margin, 44px) - var(--size)) / 2);
+    width: var(--size);
+    height: 36px;
+    opacity: 0.7;
+}
+
+#sheld > .chat_home_button:is(:hover, :focus-visible) {
+    opacity: 1;
+    color: var(--jt-accent, var(--SmartThemeQuoteColor));
+    background: var(--jt-fade, var(--black30a));
+}
+
+/* A phone has no page margin to spare: the arrow leads the top bar instead. */
+body.jt2-active:not(.jt2-desk) {
+    & #sheld > .chat_home_button {
+        display: none;
+    }
+
+    & #top-settings-holder > .chat_home_button {
+        display: flex;
+        order: -2;
+        flex: 1 1 0;
+        min-width: 0;
+        height: var(--jt-height);
+        color: var(--jt-ink);
+    }
+}
+
+/* 沉浸 keeps the page clear until the pointer reaches the corner. */
+@media (hover: hover) and (pointer: fine) {
+    body.jt2-active.jt2-focus #sheld > .chat_home_button:not(:hover, :focus-visible) {
+        opacity: 0;
+    }
 }
 
 .drag-grabber {
@@ -1144,8 +1203,7 @@ body .panelControlBar {
 #extensionsMenu>.extension_container>div,
 #extensionsMenu>div:not(.extension_container),
 .list-group>div,
-.list-group .list-group-item,
-#sd_dropdown .list-group span {
+.list-group .list-group-item {
     color: var(--SmartThemeBodyColor);
     padding: 5px 5px;
     padding-bottom: 5px;
@@ -3387,21 +3445,11 @@ input[type=search]:focus::-webkit-search-cancel-button {
     background-color: var(--white30a);
 }
 
-/* BG MENU */
-
-#bg_menu {
-    cursor: pointer;
-    position: fixed;
-    z-index: 3001;
-}
-
-.bg_list {
-    display: flex;
-    flex-wrap: wrap;
-    width: calc(var(--sheldWidth) - 15px);
-    max-width: 100vw;
-    max-width: 100dvw;
-    justify-content: space-evenly;
+/* Jiangting paints the two landscape panels on this layer. */
+#bg1 {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
 }
 
 .input-file {
@@ -3867,17 +3915,6 @@ grammarly-extension {
     height: 100dvh;
     z-index: 9999;
     top: 0;
-}
-
-#bgtest {
-    display: none;
-    width: 100vw;
-    width: 100dvw;
-    height: 100vh;
-    height: 100dvh;
-    position: absolute;
-    z-index: -100;
-    background-color: red;
 }
 
 .prompt_order {
@@ -5291,10 +5328,6 @@ a:hover {
     display: flex;
 }
 
-body:not(.caption) .mes_img_caption {
-    display: none;
-}
-
 .mes_img_container:not(.img_swipes) .mes_img_swipes {
     display: none;
 }
@@ -5434,10 +5467,6 @@ body:not(.caption) .mes_img_caption {
     flex: 1 1 auto;
     min-height: 20vh;
     min-height: 20dvh;
-}
-
-#ui_language_select {
-    width: 8em;
 }
 
 #extensions_settings .inline-drawer-toggle.inline-drawer-header:hover,
@@ -5817,6 +5846,7 @@ body:not(.movingUI) .drawer-content.maximized {
 }
 
 #openai_api-presets {
+    display: flex;
     flex-direction: column;
 }
 
@@ -6184,18 +6214,22 @@ body:not(.movingUI) .drawer-content.maximized {
     width: max-content;
 }
 
+#AdvancedFormatting .formatting-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.75rem;
+}
+
 #AdvancedFormatting .autoSetHeight {
     overflow-wrap: anywhere;
 }
 
-#SystemPromptColumn summary,
-#InstructSequencesColumn summary {
+#ReasoningSettings summary {
     font-size: 0.95em;
     cursor: pointer;
 }
 
-#SystemPromptColumn details,
-#InstructSequencesColumn details:not(:last-of-type) {
+#ReasoningSettings details {
     margin-bottom: 5px;
 }
 
@@ -6460,5 +6494,39 @@ body:not(.movingUI) .drawer-content.maximized {
     .menu_button,
     .popup {
         border-width: 2px;
+    }
+}
+
+/* 江汀 · 书房, 剧情 layout: the user's messages sit on the right. Its 对话 layout already does this. */
+body.jt2-active[data-jt2-mode="scene"] #sheld #chat>.mes[is_user="true"][is_system="false"]:not(.smallSysMes) {
+    &>.mesAvatarWrapper>.avatar {
+        left: auto;
+        right: var(--jt-margin);
+    }
+
+    &>.mes_block>.ch_name {
+        flex-direction: row-reverse;
+        padding: 0 var(--jt-reserve) 0 0;
+    }
+
+    &>.mes_block>.ch_name>.flex-container:first-child {
+        justify-content: flex-end;
+    }
+
+    &>.mes_block>.ch_name :is(.mes_buttons, .mes_edit_buttons) {
+        margin-inline: 0 auto;
+    }
+
+    &>.mes_block>.mes_text {
+        padding-inline: 0 .95em;
+        border-inline: 0 solid var(--jt-bronze);
+        border-inline-end-width: 2px;
+    }
+
+    /* The block hugs its text, so long messages keep a straight left edge. */
+    &>.mes_block>.mes_text:not(:has(.edit_textarea)) {
+        width: fit-content;
+        max-width: 85%;
+        margin-inline: auto 0;
     }
 }
