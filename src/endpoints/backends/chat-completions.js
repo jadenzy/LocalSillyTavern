@@ -1775,6 +1775,62 @@ async function sendAzureOpenAIRequest(request, response) {
 
 export const router = express.Router();
 
+/**
+ * Checks that a custom OpenAI-compatible API answers, without generating anything.
+ * @param {string} apiUrl Base URL of the API
+ * @param {Record<string, string>} headers Request headers
+ * @param {string} model Selected model ID
+ * @returns {Promise<{data?: object[], error?: boolean, reason?: string}>} Model list, or the reason of the failure
+ */
+async function getCustomStatus(apiUrl, headers, model) {
+    const signal = AbortSignal.timeout(10_000);
+    const fail = (reason, details) => {
+        console.warn('Custom API status check failed:', reason, details);
+        return { error: true, reason };
+    };
+    const isMissing = status => [404, 405, 501].includes(status);
+    const getReason = status => {
+        if (status === 401 || status === 403) return 'unauthorized';
+        if (status === 503) return 'loading';
+        return isMissing(status) ? 'not_api' : 'http_error';
+    };
+
+    try {
+        const response = await fetch(urlJoin(apiUrl, '/models'), { method: 'GET', headers, signal });
+
+        if (response.ok) {
+            /** @type {any} */
+            const body = await response.json().catch(() => null);
+            if (!body || typeof body !== 'object') return fail('not_api', 'The reply is not JSON.');
+            if (body.error) return fail('http_error', body.error);
+
+            const models = Array.isArray(body) ? body : body.data;
+            if (!Array.isArray(models)) {
+                console.warn('Chat Completion endpoint did not return a list of models.');
+                return { data: [] };
+            }
+            console.info('Available models:', models.map(x => x?.id).filter(Boolean).sort());
+            return { data: models };
+        }
+
+        if (!isMissing(response.status)) return fail(getReason(response.status), response.status);
+
+        // Some APIs have no model list. An empty chat is rejected by the chat endpoint, which proves that it exists.
+        const probe = await fetch(urlJoin(apiUrl, '/chat/completions'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...headers },
+            body: JSON.stringify({ model, messages: [], max_tokens: 1 }),
+            signal,
+        });
+        const isRejectedChat = probe.ok || probe.status === 400 || probe.status === 422;
+        if (!isRejectedChat) return fail(getReason(probe.status), probe.status);
+        if (!probe.headers.get('content-type')?.includes('json')) return fail('not_api', 'The reply is not JSON.');
+        return { data: [] };
+    } catch (error) {
+        return fail('unreachable', error?.cause?.code ?? error?.code ?? error?.message);
+    }
+}
+
 router.post('/status', async function (request, statusResponse) {
     try {
         if (!request.body) return statusResponse.sendStatus(400);
@@ -1800,8 +1856,9 @@ router.post('/status', async function (request, statusResponse) {
         } else if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.CUSTOM) {
             apiUrl = request.body.custom_url;
             apiKey = readSecret(request.user.directories, SECRET_KEYS.CUSTOM, request.body.secret_id);
-            headers = {};
+            headers = { 'Authorization': 'Bearer ' + apiKey };
             mergeObjectWithYaml(headers, request.body.custom_include_headers);
+            return statusResponse.send(await getCustomStatus(apiUrl, headers, request.body.model));
         } else if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.COHERE) {
             apiUrl = API_COHERE_V1;
             apiKey = readSecret(request.user.directories, SECRET_KEYS.COHERE, request.body.secret_id);

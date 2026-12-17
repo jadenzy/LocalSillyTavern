@@ -4462,7 +4462,32 @@ function setToolReasoningControls() {
     $('#openrouter_interleaved_thinking_disabled_hint').toggle(!isEnabled);
 }
 
+/** @type {JQuery|null} */
+let customStatusToast = null;
+
+/**
+ * Tells the user why the custom API is not connected.
+ * @param {string} [reason] Failure reason from the server
+ */
+function showCustomStatusError(reason) {
+    const messages = {
+        invalid_url: t`Enter a valid API address.`,
+        unreachable: t`No answer from the API. Check that the model server is running and the address is correct.`,
+        unauthorized: t`The API refused the key. Check the API key and try again.`,
+        loading: t`The API is not ready yet. The model may still be loading, try again in a moment.`,
+        not_api: t`This address answers, but no API was found there. Check the address or try adding /v1 at the end.`,
+    };
+    const message = messages[reason] ?? t`The API returned an error. Check the model server and try again.`;
+    customStatusToast = toastr.error(message, t`API not connected`);
+}
+
 async function getStatusOpen() {
+    // Without a toast, toastr.clear() would remove all of them.
+    if (customStatusToast) {
+        toastr.clear(customStatusToast, { force: true });
+        customStatusToast = null;
+    }
+
     const noValidateSources = [
         chat_completion_sources.CLAUDE,
         chat_completion_sources.AI21,
@@ -4480,7 +4505,8 @@ async function getStatusOpen() {
 
     if (oai_settings.chat_completion_source === chat_completion_sources.CUSTOM && !isValidUrl(oai_settings.custom_url)) {
         console.debug('Invalid endpoint URL of Custom OpenAI API:', oai_settings.custom_url);
-        setOnlineStatus(t`Invalid endpoint URL. Requests may fail.`);
+        setOnlineStatus('no_connection');
+        showCustomStatusError('invalid_url');
         return resultCheckStatus();
     }
 
@@ -4515,6 +4541,7 @@ async function getStatusOpen() {
         $('.model_custom_select').empty();
         data.custom_url = oai_settings.custom_url;
         data.custom_include_headers = substituteParams(oai_settings.custom_include_headers);
+        data.model = oai_settings.custom_model;
     }
 
     if (oai_settings.chat_completion_source === chat_completion_sources.AZURE_OPENAI) {
@@ -4539,7 +4566,7 @@ async function getStatusOpen() {
         data.pollinations_endpoint = oai_settings.pollinations_endpoint || POLLINATIONS_ENDPOINT.AUTHENTICATED;
     }
 
-    const canBypass = (oai_settings.chat_completion_source === chat_completion_sources.OPENAI && oai_settings.bypass_status_check) || oai_settings.chat_completion_source === chat_completion_sources.CUSTOM;
+    const canBypass = oai_settings.chat_completion_source === chat_completion_sources.OPENAI && oai_settings.bypass_status_check;
     if (canBypass) {
         setOnlineStatus(t`Status check bypassed`);
     }
@@ -4564,6 +4591,9 @@ async function getStatusOpen() {
         }
         if (!('error' in responseData)) {
             setOnlineStatus(t`Valid`);
+        } else if (oai_settings.chat_completion_source === chat_completion_sources.CUSTOM) {
+            setOnlineStatus('no_connection');
+            showCustomStatusError(responseData.reason);
         }
         if (responseData.bypass) {
             setOnlineStatus(t`Status check bypassed`);

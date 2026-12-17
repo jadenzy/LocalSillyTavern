@@ -83,4 +83,48 @@ describe('custom chat completion requests', () => {
         expect(body.min_p).toBe(0.1);
         expect(body).not.toHaveProperty('top_k');
     });
+
+    /**
+     * Runs the status check against the given upstream replies.
+     * @param {(Response|Error)[]} replies Replies in the order of the requests
+     */
+    async function checkStatus(...replies) {
+        upstream.mockClear();
+        for (const reply of replies) {
+            upstream.mockImplementationOnce(async () => {
+                if (reply instanceof Error) throw reply;
+                return reply;
+            });
+        }
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_completion_source: 'custom', custom_url: 'https://example.invalid/v1', model: 'local-model' }),
+        });
+        expect(response.status).toBe(200);
+        expect(upstream).toHaveBeenCalledTimes(replies.length);
+        return response.json();
+    }
+
+    test('status check returns the models of a working API', async () => {
+        expect(await checkStatus(Response.json({ data: [{ id: 'a' }] }))).toEqual({ data: [{ id: 'a' }] });
+        expect(upstream.mock.calls[0][0]).toBe('https://example.invalid/v1/models');
+    });
+
+    test('status check reports why the API is not usable', async () => {
+        const reply = status => Response.json({ error: 'failed' }, { status });
+        expect(await checkStatus(new Error('ECONNREFUSED'))).toEqual({ error: true, reason: 'unreachable' });
+        expect(await checkStatus(reply(401))).toEqual({ error: true, reason: 'unauthorized' });
+        expect(await checkStatus(reply(503))).toEqual({ error: true, reason: 'loading' });
+        expect(await checkStatus(reply(500))).toEqual({ error: true, reason: 'http_error' });
+        expect(await checkStatus(new Response('<html></html>'))).toEqual({ error: true, reason: 'not_api' });
+        expect(await checkStatus(reply(404), reply(404))).toEqual({ error: true, reason: 'not_api' });
+    });
+
+    test('status check accepts an API without a model list', async () => {
+        const missing = Response.json({}, { status: 404 });
+        expect(await checkStatus(missing, Response.json({ error: 'messages is empty' }, { status: 400 }))).toEqual({ data: [] });
+        expect(upstream.mock.calls[1][0]).toBe('https://example.invalid/v1/chat/completions');
+        expect(JSON.parse(upstream.mock.calls[1][1].body).messages).toEqual([]);
+    });
 });
