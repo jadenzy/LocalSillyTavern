@@ -6,6 +6,14 @@ import { glyphs, titles } from '../public/scripts/extensions/jiangting-reader/ui
 import { readerPalettes } from '../public/scripts/reader-theme.js';
 
 describe('江汀书房 tools', () => {
+    test('old preferences and presets cannot bring back the last-line preview', () => {
+        expect(normalize({ hints: true })).not.toHaveProperty('hints');
+        expect(normalize({ hints: true, shortcuts: 'always' }, false)).toEqual({ shortcuts: 'always' });
+        for (const item of catalog) {
+            expect(recipe(item, false)).not.toHaveProperty('hints');
+        }
+    });
+
     test('the writing tools stay visible, also for saved settings and presets', () => {
         expect(normalize().shortcuts).toBe('always');
         expect(normalize({ shortcuts: 'typing' }).shortcuts).toBe('always');

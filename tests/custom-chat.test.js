@@ -64,6 +64,17 @@ describe('custom chat completion requests', () => {
         expect(await sendRequest(params)).toMatchObject(params);
     });
 
+    test.each(['low', 'medium', 'high'])('passes reasoning_effort=%s alongside temperature for an arbitrary custom model', async effort => {
+        const params = { temperature: 0.65, reasoning_effort: effort };
+        expect(await sendRequest({ ...params, include_reasoning: false })).toMatchObject(params);
+    });
+
+    test('allows overriding or excluding reasoning_effort through custom request parameters', async () => {
+        const params = { model: 'koboldcpp/local-model', reasoning_effort: 'low' };
+        expect(await sendRequest({ ...params, custom_include_body: 'reasoning_effort: high' })).toHaveProperty('reasoning_effort', 'high');
+        expect(await sendRequest({ ...params, custom_exclude_body: '- reasoning_effort' })).not.toHaveProperty('reasoning_effort');
+    });
+
     test('sends the repetition penalty under both names used by local servers', async () => {
         const body = await sendRequest({ repetition_penalty: 1.15 });
         expect(body).toMatchObject({ repetition_penalty: 1.15, repeat_penalty: 1.15 });
@@ -72,6 +83,7 @@ describe('custom chat completion requests', () => {
     test('does not add unsupported samplers when omitted', async () => {
         const body = await sendRequest({ frequency_penalty: 0 });
         expect(body.frequency_penalty).toBe(0);
+        expect(body).not.toHaveProperty('reasoning_effort');
         expect(body).not.toHaveProperty('min_p');
         expect(body).not.toHaveProperty('top_k');
         expect(body).not.toHaveProperty('repetition_penalty');

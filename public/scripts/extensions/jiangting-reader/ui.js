@@ -106,7 +106,7 @@ const frameSwitch=choose('frames','深色卡片底色',[['auto','智能适配'],
 const recent='<section id="jt2-last" hidden>'+sub('最近的长回复','<small></small>')+
     '<div class="jt2-segment">'+btn('reply-head','从这条回复开头读','从头读')+btn('reply-resume','接着上次的位置阅读','接着读')+'</div></section>';
 const rp=choose('shortcuts','书写工具',[['always','常驻'],['off','隐藏']])+
-    toggle('hints','输入时提示上句对白')+toggle('drafts','本机草稿','按聊天保存，关闭后停止读写')+
+    toggle('drafts','本机草稿','按聊天保存，关闭后停止读写')+
     btn('custom-write','设置书写工具',icon('write',17)+'符号、常用语与快捷回复'+icon('right',17),'jt2-navigate')+
     setBtn('clear-drafts','清除这个账号的本机草稿','trash');
 const reading=mobile=>sub('消息样式')+modeSwitch+

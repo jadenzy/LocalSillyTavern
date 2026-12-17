@@ -35,9 +35,9 @@ export function createComposer(deps){
     const {prefs,listen,on,enabled,notify,pop,surface,journal}=deps;
     const area=byId('send_textarea'),form=byId('send_form'),row=byId('nonQRFormItems');
     const drafts=createDrafts(deps),address=prefs.scope+'.writing';
-    const bar=make('div','jt2-composer','<div class="jt2-cue"><span></span>'+btn('dismiss','隐藏本句提示',icon('close',14),'jt2-icon')+'</div><div class="jt2-penrow"><div class="jt2-pairs"></div><div class="jt2-penops">'+btn('custom','设置书写工具',icon('settings',16))+btn('expand','展开书写',icon('big',17))+'</div></div>');
-    const pairs=bar.querySelector('.jt2-pairs'),cue=bar.querySelector('.jt2-cue');
-    let set=config(read(address)),observer=null,job=0,muted='',signature='',ready=false,role='',currentKey='';
+    const bar=make('div','jt2-composer','<div class="jt2-penrow"><div class="jt2-pairs"></div><div class="jt2-penops">'+btn('custom','设置书写工具',icon('settings',16))+btn('expand','展开书写',icon('big',17))+'</div></div>');
+    const pairs=bar.querySelector('.jt2-pairs');
+    let set=config(read(address)),observer=null,job=0,ready=false,role='',currentKey='';
     function buttons(){
         pairs.replaceChildren();
         set.pairs.forEach(([label,l,r],i)=>{
@@ -48,17 +48,6 @@ export function createComposer(deps){
         });
         pairs.insertAdjacentHTML('beforeend',btn('cite','引用选中文字或上句对白',icon('reply',15)+'引用')+
             btn('phrases','常用语',icon('star',14)+'常用语'));
-    }
-    function hint(){
-        if(!ready||!enabled()||!prefs.get().hints||
-            !(document.activeElement===area||bar.contains(document.activeElement))||generating()){if(!cue.hidden)cue.hidden=true;return}
-        const last=latestSpeech(),key=last?last.speaker+last.line:'';
-        cue.hidden=!key||muted===key;
-        if(!cue.hidden){
-            signature=key;
-            const phrase=last.speaker+'　“'+last.line+'”';
-            cue.firstChild.textContent=phrase;cue.firstChild.title=phrase;
-        }
     }
     function focus(){
         if(surface.focused&&!surface.peek)surface.showForm(true);
@@ -180,13 +169,9 @@ export function createComposer(deps){
             const [,l,r]=set.pairs[+id.slice(5)];insert(l,r,true);
         }else if(id==='phrases')phrases();
         else if(id==='cite')quote();
-        else if(id==='dismiss'){muted=signature;cue.hidden=true;focus()}
         else if(id==='expand')large();
         else if(id==='custom')configure();
     });
-    // Keep geometry stable between pointerdown (which can blur the input)
-    // and click. Otherwise the footer moves out from under the player's finger.
-    let blurJob=0,pressing=false;
     // ST keeps the bottom edge still when the input grows. While reading
     // history, preserve the top line instead. Only reverse that exact adjustment.
     const chat=byId('chat');
@@ -282,49 +267,32 @@ export function createComposer(deps){
     listen(area,'pointerdown',pinWriting,{passive:true});
     listen(area,'input',pinWriting);
     listen(area,'blur',pinWriting);
-    function writing(){
-        clearTimeout(blurJob);
-        if(!ready)return;
-        pinWriting();bar.classList.add('jt2-writing');hint();
-    }
-    function endWriting(){
-        clearTimeout(blurJob);
-        blurJob=setTimeout(()=>{
-            if(!ready||pressing||document.activeElement===area||bar.contains(document.activeElement))return;
-            pinWriting();bar.classList.remove('jt2-writing');cue.hidden=true;
-        },100);
-    }
-    listen(document,'pointerdown',()=>{if(ready&&bar.classList.contains('jt2-writing'))pressing=true},{capture:true,passive:true});
-    for(const ev of ['pointercancel','pointerup'])listen(document,ev,()=>{if(pressing){pressing=false;endWriting()}},{capture:true,passive:true});
-    listen(area,'focus',()=>{if(ready){journal.pause(true);writing()}});
-    listen(bar,'focusin',writing);
-    listen(form,'focusout',endWriting);
-    for(const id of ['MESSAGE_SWIPED','CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED'])on(id,()=>{if(ready)requestAnimationFrame(hint)});
+    listen(area,'focus',()=>{if(ready){journal.pause(true);pinWriting()}});
+    listen(bar,'focusin',pinWriting);
     function sync(){
         if(!ready)return;
         const c=ctx(),k=bookKey('',c);
         if(currentKey!==k){
-            currentKey=k;muted='';
+            currentKey=k;
             role=c.groupId!=null&&c.groupId!==''?'g:'+c.groupId:c.characters?.[c.characterId]?.avatar||'';
             pins=role?config({pins:read(pinKey())}).pins:[];flag();
         }
-        drafts.sync();hint();
+        drafts.sync();
     }
     function mount(){
-        ready=true;cue.hidden=true;buttons();row.before(bar);
+        ready=true;buttons();row.before(bar);
         observer=new MutationObserver(entries=>{
             if(!entries.some(e=>e.target===form||e.target.closest?.('#qr--bar')))return;
             if(!job)job=requestAnimationFrame(()=>{job=0;flag()});
         });
         observer.observe(form,{childList:true,subtree:true});sync();
-        if(document.activeElement===area)writing();
+        if(document.activeElement===area)pinWriting();
     }
     function clear(){
         resize?.disconnect();resize=null;releasePin();oldHeight=oldWidth=0;
         ready=false;observer?.disconnect();bar.remove();cancelAnimationFrame(job);job=0;
-        pressing=false;clearTimeout(blurJob);bar.classList.remove('jt2-writing');
         for(const b of quick())b.classList.remove('jt2-pinned');
-        drafts.leave();role=currentKey=signature=muted='';pins=[];
+        drafts.leave();role=currentKey='';pins=[];
     }
     return {mount,clear,sync,pinWriting,releasePin,holding,configure,quote,large,clearDrafts:drafts.clearAll};
 }

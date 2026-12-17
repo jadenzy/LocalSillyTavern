@@ -30,10 +30,10 @@ const enums = {
     light:looks.filter(t=>!t.dark).map(t=>t.id), dark:looks.filter(t=>t.dark).map(t=>t.id)
 };
 const bools = ['indent','quote','aside','actors','motion','resume','dockNative','toolFold','readout',
-    'hints','drafts','selection','avatar','autoFocus','finish','quietMeta','safeTouch','softRead'];
+    'drafts','selection','avatar','autoFocus','finish','quietMeta','safeTouch','softRead'];
 const actualDefault = {
     tint:'native',plan:'custom',pace:'manual',softRead:true,
-    mode:'scene',shortcuts:'always',hints:true,drafts:true,selection:true,
+    mode:'scene',shortcuts:'always',drafts:true,selection:true,
     prose:'smart',avatar:true,autoFocus:false,finish:true,quietMeta:true,safeTouch:true,
     font:'song',quote:true,aside:true,actors:false,grain:100,letter:.027,weight:500,title:'classic',
     align:'justify',art:'match',paper:'match',motion:false,light:'day',dark:'night',auto:'off',
@@ -106,7 +106,7 @@ export function preferenceStore(account, compact, warn){
     const visual=new Set(['font','quote','aside','actors','grain','letter','weight','title','align','art','paper','motion',
         'light','dark','auto','morning','evening','player','size','gap','line','margin','width','indent',
         'avatar','mode','prose','quietMeta','autoFocus','shortcuts','tint','plan',
-        'finish','hints','speed','pace','softRead']);
+        'finish','speed','pace','softRead']);
     const subset=value=>Object.fromEntries(Object.entries(value).filter(([k])=>visual.has(k)));
     let profiles=sanitize(read(key,[]));
     let roleKey='',override=null,merged=null,scheme=null;

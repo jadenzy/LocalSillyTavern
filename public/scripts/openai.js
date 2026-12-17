@@ -237,12 +237,9 @@ const openrouter_middleout_types = {
 };
 
 export const reasoning_effort_types = {
-    auto: 'auto',
     low: 'low',
     medium: 'medium',
     high: 'high',
-    min: 'min',
-    max: 'max',
 };
 
 export const verbosity_levels = {
@@ -305,6 +302,7 @@ const sensitiveFields = [
 export const settingsToUpdate = {
     chat_completion_source: ['#chat_completion_source', 'chat_completion_source', false, true],
     temperature: ['#temp_openai', 'temp_openai', false, false],
+    reasoning_effort: ['#reasoning_effort_openai', 'reasoning_effort', false, false],
     frequency_penalty: ['#freq_pen_openai', 'freq_pen_openai', false, false],
     presence_penalty: ['#pres_pen_openai', 'pres_pen_openai', false, false],
     top_p: ['#top_p_openai', 'top_p_openai', false, false],
@@ -392,7 +390,6 @@ export const settingsToUpdate = {
     function_calling: ['#openai_function_calling', 'function_calling', true, false],
     tool_call_recurse_limit: ['#tool_call_recurse_limit', 'tool_call_recurse_limit', false, false],
     show_thoughts: ['#openai_show_thoughts', 'show_thoughts', true, false],
-    reasoning_effort: ['#openai_reasoning_effort', 'reasoning_effort', false, false],
     verbosity: ['#openai_verbosity', 'verbosity', false, false],
     enable_web_search: ['#openai_enable_web_search', 'enable_web_search', true, false],
     seed: ['#seed_openai', 'seed', false, false],
@@ -411,6 +408,7 @@ export const settingsToUpdate = {
 const default_settings = {
     preset_settings_openai: 'Default',
     temp_openai: 1.0,
+    reasoning_effort: reasoning_effort_types.medium,
     freq_pen_openai: 0,
     pres_pen_openai: 0,
     top_p_openai: 1.0,
@@ -505,7 +503,6 @@ const default_settings = {
     continue_postfix: continue_postfix_types.SPACE,
     custom_prompt_post_processing: custom_prompt_post_processing_types.NONE,
     show_thoughts: true,
-    reasoning_effort: reasoning_effort_types.auto,
     verbosity: verbosity_levels.auto,
     enable_web_search: false,
     request_images: false,
@@ -2536,131 +2533,16 @@ function groupModelsByVendor(array, source) {
     }
 }
 
-/**
- * Get the reasoning effort from chat completion settings
- * @param {ChatCompletionSettings} settings Chat completion settings
- * @param {string} model Model name (optional, used for ElectronHub)
- * @returns {string} Reasoning effort, if present
- */
-function getReasoningEffort(settings = null, model = null) {
-    settings = settings ?? oai_settings;
-    model = model ?? getChatCompletionModel(settings);
+// Older settings and presets used six levels, including min, max and auto.
+function normalizeReasoningEffort(value) {
+    if (value === 'low' || value === 'min') return reasoning_effort_types.low;
+    if (value === 'high' || value === 'max') return reasoning_effort_types.high;
+    return reasoning_effort_types.medium;
+}
 
-    // These sources expect the effort as string.
-    const reasoningEffortSources = [
-        chat_completion_sources.OPENAI,
-        chat_completion_sources.AZURE_OPENAI,
-        chat_completion_sources.CUSTOM,
-        chat_completion_sources.XAI,
-        chat_completion_sources.AIMLAPI,
-        chat_completion_sources.OPENROUTER,
-        chat_completion_sources.POLLINATIONS,
-        chat_completion_sources.PERPLEXITY,
-        chat_completion_sources.COMETAPI,
-        chat_completion_sources.ELECTRONHUB,
-        chat_completion_sources.CHUTES,
-        chat_completion_sources.DEEPSEEK,
-        chat_completion_sources.FIREWORKS,
-    ];
-
-    if (!reasoningEffortSources.includes(settings.chat_completion_source)) {
-        return settings.reasoning_effort;
-    }
-
-    function resolveReasoningEffort() {
-        if (settings.chat_completion_source === chat_completion_sources.DEEPSEEK) {
-            switch (settings.reasoning_effort) {
-                case reasoning_effort_types.auto:
-                    return undefined;
-                case reasoning_effort_types.min:
-                case reasoning_effort_types.low:
-                    return reasoning_effort_types.low;
-                case reasoning_effort_types.max:
-                    return reasoning_effort_types.max;
-                default:
-                    return reasoning_effort_types.high;
-            }
-        }
-
-        if (settings.chat_completion_source === chat_completion_sources.FIREWORKS) {
-            switch (settings.reasoning_effort) {
-                case reasoning_effort_types.auto:
-                    return undefined;
-                case reasoning_effort_types.min:
-                    return reasoning_effort_types.low;
-                default:
-                    return settings.reasoning_effort;
-            }
-        }
-
-        if (settings.chat_completion_source === chat_completion_sources.CUSTOM && /^koboldcpp\/(.+)$/.test(model)) {
-            switch (settings.reasoning_effort) {
-                case reasoning_effort_types.auto:
-                    return undefined;
-                case reasoning_effort_types.min:
-                    return 'minimal';
-                case reasoning_effort_types.low:
-                    return 'low';
-                case reasoning_effort_types.medium:
-                    return 'medium';
-                case reasoning_effort_types.high:
-                    return 'high';
-                case reasoning_effort_types.max:
-                    return 'xhigh';
-                default:
-                    return settings.reasoning_effort;
-            }
-        }
-
-        switch (settings.reasoning_effort) {
-            case reasoning_effort_types.auto:
-                return undefined;
-            case reasoning_effort_types.min:
-                if (chat_completion_sources.OPENROUTER === settings.chat_completion_source && !settings.show_thoughts) {
-                    return 'none';
-                }
-
-                if ([chat_completion_sources.OPENAI, chat_completion_sources.AZURE_OPENAI].includes(settings.chat_completion_source)) {
-                    if (/^gpt-5\.(4|5|6)/.test(model)) {
-                        return 'none';
-                    }
-                    if (/^gpt-5/.test(model)) {
-                        return reasoning_effort_types.min;
-                    }
-                }
-
-                return reasoning_effort_types.low;
-            case reasoning_effort_types.max:
-                if ([chat_completion_sources.OPENAI, chat_completion_sources.AZURE_OPENAI].includes(settings.chat_completion_source)
-                    && /^gpt-6-astra/.test(model)) {
-                    return reasoning_effort_types.max;
-                }
-                if ([chat_completion_sources.OPENAI, chat_completion_sources.AZURE_OPENAI].includes(settings.chat_completion_source)
-                    && /^gpt-5\.6/.test(model)) {
-                    // GPT-5.6 reserves "max" effort for the Responses API.
-                    return 'xhigh';
-                }
-                return reasoning_effort_types.high;
-            default:
-                return settings.reasoning_effort;
-        }
-    }
-
-    const reasoningEffort = resolveReasoningEffort();
-
-    // Check if the resolved effort supported by the model
-    if (settings.chat_completion_source === chat_completion_sources.ELECTRONHUB) {
-        if (Array.isArray(model_list) && reasoningEffort) {
-            const currentModel = model_list.find(m => m.id === model);
-            const supportedEfforts = currentModel?.metadata?.supported_reasoning_efforts;
-            if (Array.isArray(supportedEfforts) && supportedEfforts.includes(reasoningEffort)) {
-                return reasoningEffort;
-            }
-            return undefined;
-        }
-    }
-
-    return reasoningEffort;
+function syncReasoningEffortSlider() {
+    const select = document.getElementById('reasoning_effort_openai');
+    $('#reasoning_effort_slider_openai').val(select.selectedIndex).attr('aria-valuetext', select.value);
 }
 
 /**
@@ -2805,6 +2687,7 @@ export async function createGenerationParameters(settings, model, type, messages
         'messages': messages,
         'model': model,
         'temperature': Number(settings.temp_openai),
+        'reasoning_effort': normalizeReasoningEffort(settings.reasoning_effort),
         'frequency_penalty': Number(settings.freq_pen_openai),
         'presence_penalty': Number(settings.pres_pen_openai),
         'top_p': Number(settings.top_p_openai),
@@ -2818,7 +2701,6 @@ export async function createGenerationParameters(settings, model, type, messages
         'char_name': name2,
         'group_names': getGroupNames(),
         'include_reasoning': Boolean(settings.show_thoughts),
-        'reasoning_effort': getReasoningEffort(settings, model),
         'enable_web_search': Boolean(settings.enable_web_search),
         'request_images': Boolean(settings.request_images),
         'request_image_resolution': String(settings.request_image_resolution),
@@ -3118,9 +3000,8 @@ export async function createGenerationParameters(settings, model, type, messages
         delete generate_data.repetition_penalty;
         delete generate_data.frequency_penalty;
         delete generate_data.presence_penalty;
-        // Keep reasoning_effort for the native Claude source, where the backend maps it to
-        // adaptive thinking; proxies may translate it into a thinking budget that these models reject.
-        if (settings.chat_completion_source !== chat_completion_sources.CLAUDE) {
+        // Custom connections pass the chosen effort directly to the endpoint.
+        if (![chat_completion_sources.CLAUDE, chat_completion_sources.CUSTOM].includes(settings.chat_completion_source)) {
             delete generate_data.reasoning_effort;
         }
     }
@@ -4279,6 +4160,9 @@ export class ChatCompletion {
  */
 function migrateChatCompletionSettings(settings) {
     settings.chat_completion_source = chat_completion_sources.CUSTOM;
+    if (settings.reasoning_effort !== undefined) {
+        settings.reasoning_effort = normalizeReasoningEffort(settings.reasoning_effort);
+    }
     const migrateMap = [
         { oldKey: 'names_in_completion', oldValue: true, newKey: 'names_behavior', newValue: character_names_behavior.COMPLETION },
         { oldKey: 'custom_prompt_post_processing', oldValue: custom_prompt_post_processing_types.CLAUDE, newKey: 'custom_prompt_post_processing', newValue: custom_prompt_post_processing_types.MERGE },
@@ -4372,6 +4256,7 @@ function loadOpenAISettings(data, settings) {
         }
     }
 
+    syncReasoningEffortSlider();
     $(`#settings_preset_openai option[value="${openai_setting_names[oai_settings.preset_settings_openai]}"]`).prop('selected', true);
     $('#bind_preset_to_connection').prop('checked', oai_settings.bind_preset_to_connection);
     $('#openai_external_category').toggle(oai_settings.show_external_models);
@@ -6756,6 +6641,16 @@ export function initOpenAI() {
         saveSettingsDebounced();
     });
 
+    $('#reasoning_effort_slider_openai').on('input', function () {
+        $('#reasoning_effort_openai').prop('selectedIndex', Number($(this).val())).trigger('input');
+    });
+
+    $('#reasoning_effort_openai').on('input', function () {
+        oai_settings.reasoning_effort = String($(this).val());
+        syncReasoningEffortSlider();
+        saveSettingsDebounced();
+    });
+
     $('#freq_pen_openai').on('input', function () {
         oai_settings.freq_pen_openai = Number($(this).val());
         $('#freq_pen_counter_openai').val(Number($(this).val()).toFixed(2));
@@ -7151,11 +7046,6 @@ export function initOpenAI() {
     $('#openai_show_thoughts').on('input', function () {
         oai_settings.show_thoughts = !!$(this).prop('checked');
         setToolReasoningControls();
-        saveSettingsDebounced();
-    });
-
-    $('#openai_reasoning_effort').on('input', function () {
-        oai_settings.reasoning_effort = String($(this).val());
         saveSettingsDebounced();
     });
 

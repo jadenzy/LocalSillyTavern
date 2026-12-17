@@ -2453,6 +2453,7 @@ router.post('/generate', async function (request, response) {
             apiKey = readSecret(request.user.directories, SECRET_KEYS.CUSTOM, request.body.secret_id);
             headers = {};
             bodyParams = {
+                reasoning_effort: request.body.reasoning_effort,
                 min_p: request.body.min_p,
                 // llama.cpp and LM Studio only read repeat_penalty, other servers use repetition_penalty.
                 repetition_penalty: request.body.repetition_penalty,
@@ -2657,14 +2658,8 @@ router.post('/generate', async function (request, response) {
             return response.status(400).send({ error: true });
         }
 
-        // A few of OpenAIs reasoning models support reasoning effort
-        if (request.body.reasoning_effort && [CHAT_COMPLETION_SOURCES.CUSTOM, CHAT_COMPLETION_SOURCES.OPENAI].includes(request.body.chat_completion_source)) {
-            if (OPENAI_REASONING_EFFORT_MODELS.includes(request.body.model)) {
-                bodyParams['reasoning_effort'] = OPENAI_FIXED_REASONING_EFFORT[request.body.model] ?? OPENAI_REASONING_EFFORT_MAP[request.body.reasoning_effort] ?? request.body.reasoning_effort;
-            }
-            if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.CUSTOM && /^koboldcpp\/(.+)$/.test(request.body.model)) {
-                bodyParams['reasoning_effort'] = request.body.reasoning_effort;
-            }
+        if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.OPENAI && request.body.reasoning_effort && OPENAI_REASONING_EFFORT_MODELS.includes(request.body.model)) {
+            bodyParams['reasoning_effort'] = OPENAI_FIXED_REASONING_EFFORT[request.body.model] ?? OPENAI_REASONING_EFFORT_MAP[request.body.reasoning_effort] ?? request.body.reasoning_effort;
         }
 
         if (request.body.verbosity && [CHAT_COMPLETION_SOURCES.CUSTOM, CHAT_COMPLETION_SOURCES.OPENAI].includes(request.body.chat_completion_source)) {

@@ -93,7 +93,7 @@ body.jt2-active.jt2-desk #jt2-dock>.jt2-tool:is(:hover,:focus-visible,[aria-pres
 body.jt2-active #jt2-dock>i {width:70%;min-height:1px;flex:0 1 1px;margin:3px auto;background:var(--rim)}
 @media (hover:hover) and (pointer:fine) {
     body.jt2-active.jt2-desk:not(.jt2-open,.jt2-focus) #jt2-dock:not(:hover,:focus-within){opacity:.83}
-    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected,.last_mes)>.mes_block>.ch_name .mes_buttons {opacity:.18}
+    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected,.last_mes)>.mes_block>.ch_name .mes_buttons>* {opacity:var(--jt2-idle-opacity,.18)}
     body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected)>.mes_block>.ch_name .timestamp {opacity:.5}
     body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:hover,:focus-within,.jt2-actions,.selected)>.mesAvatarWrapper>:is(.tokenCounterDisplay,.mes_timer,.mesIDDisplay){opacity:.5}
 }

@@ -665,7 +665,13 @@ body.jt2-active:not(.jt2-focus) #chat>.mes[is_system=false]:not(.smallSysMes)>.m
     outline-color:color-mix(in srgb,var(--actor,var(--jt-bronze)) 58%,transparent);
     box-shadow:0 0 0 2px var(--jt-page),0 2px 7px var(--jt-shade);
 }
-body.jt2-active #chat>.mes[is_system=false]>.mes_block>.ch_name :is(.timestamp,.mes_buttons){transition:opacity .16s}
+body.jt2-active #chat>.mes[is_system=false]>.mes_block>.ch_name :is(.timestamp,.mes_buttons>*){transition:opacity .16s}
+body.jt2-active #chat>.mes[is_user=true]>.mes_block>.ch_name .mes_buttons>:is(.extraMesButtonsHint,.mes_edit) {
+    --jt2-idle-opacity:1;
+}
+body.jt2-active #chat>.mes[is_user=true]:not(.jt2-actions)>.mes_block>.ch_name .mes_buttons>:is(.extraMesButtonsHint,.mes_edit):not(:hover,:focus-visible) {
+    color:var(--jt-ink);
+}
 body.jt2-active #chat>.mes[is_system=false]>.mes_block>.ch_name .timestamp {font-size:11.5px;letter-spacing:.015em}
 body.jt2-active #chat>.mes[is_system=false]>.mes_block>.ch_name .name_text {letter-spacing:.07em;font-weight:650}
 body.jt2-active.jt2-noavatar #sheld #chat>.mes[is_user=true] {--jt-reserve:0px}
@@ -680,7 +686,7 @@ body.jt2-active.jt2-safe #sheld #chat>.mes[is_system=false]:has(.mes_text :is(if
     text-indent:0;text-align:start;letter-spacing:normal;
 }
 @media (pointer:coarse){
-    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:focus-within,.jt2-actions,.selected,.last_mes)>.mes_block>.ch_name .mes_buttons {opacity:.58}
+    body.jt2-active.jt2-quiet #chat>.mes[is_system=false]:not(:focus-within,.jt2-actions,.selected,.last_mes)>.mes_block>.ch_name .mes_buttons>* {opacity:var(--jt2-idle-opacity,.58)}
     body.jt2-active #chat>.mes>.mes_block>.ch_name .mes_button {min-width:36px;min-height:36px}
 }
 
@@ -941,7 +947,7 @@ body.jt2-active #send_form #jt2-composer {
     color:var(--jt-sub);
 }
 body.jt2-active[data-jt2-shortcuts=off] #send_form #jt2-composer {display:none}
-body.jt2-active #send_form #jt2-composer :is(.jt2-penrow,.jt2-pairs,.jt2-penops,.jt2-cue){
+body.jt2-active #send_form #jt2-composer :is(.jt2-penrow,.jt2-pairs,.jt2-penops){
     display:flex;align-items:center;min-width:0;gap:4px;
 }
 body.jt2-active #jt2-composer .jt2-pairs {
@@ -953,13 +959,6 @@ body.jt2-active #send_form #jt2-composer .jt2-penops {flex:none;border-left:1px 
 body.jt2-active #send_form #jt2-composer button {font-weight:500;font-size:13px;min-height:31px;height:auto;min-width:31px;padding:4px 8px;gap:5px;color:var(--jt-sub);touch-action:manipulation}
 body.jt2-active #send_form #jt2-composer button:hover {background:var(--jt2-focus);color:var(--jt-accent)}
 body.jt2-active #send_form #jt2-composer .jt2-penops button{padding-inline:4px}
-body.jt2-active #send_form #jt2-composer .jt2-cue {
-    padding:0 0 0 12px;margin:0 0 3px;line-height:1.6;border-radius:6px;
-    box-shadow:inset 2px 0 var(--jt-bronze);background:var(--jt2-soft);
-    font-size:13px;color:var(--jt-sub);
-}
-#jt2-composer .jt2-cue span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1 1 0}
-body.jt2-active #send_form #jt2-composer .jt2-cue button {min-height:28px}
 body.jt2-active #send_form>#qr--bar :is(.qr--button,.qr--button-label) {
     white-space:normal;word-break:normal;overflow-wrap:anywhere;writing-mode:horizontal-tb;
 }
@@ -997,7 +996,6 @@ body.jt2-active #sheld #form_sheld #send_form:has(#send_textarea:focus) {
 }
 
 @media(max-height:485px){
-    body.jt2-active #send_form #jt2-composer>.jt2-cue{display:none}
     body.jt2-active #sheld #send_form #send_textarea{max-height:25dvh}
     body.jt2-active #sheld #jt2-flow{min-height:26px}
     body.jt2-active #sheld #jt2-flow button{min-height:26px;height:26px}

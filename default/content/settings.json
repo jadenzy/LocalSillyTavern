@@ -309,6 +309,7 @@
     "oai_settings": {
         "preset_settings_openai": "Default",
         "temp_openai": 1,
+        "reasoning_effort": "medium",
         "freq_pen_openai": 0,
         "pres_pen_openai": 0,
         "top_p_openai": 1,

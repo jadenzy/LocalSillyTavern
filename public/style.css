@@ -4247,6 +4247,11 @@ input[type='checkbox'].del_checkbox {
     text-align: center;
 }
 
+#reasoning_effort_openai {
+    width: 6em;
+    text-align: center;
+}
+
 .range-block-counter input {
     display: block;
     cursor: text;

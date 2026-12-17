@@ -12,7 +12,7 @@ export const catalog=[
     {id:'chat',name:'日常对话',caption:'左右气泡 · 短句',theme:'lotus',icon:'reply',
         phone:[16.5,1.60,.45,13],desk:[18,1.65,.45,840],
         options:{mode:'talk',font:'sans',indent:false,align:'left',title:'start',actors:true,
-            quote:false,aside:false,grain:15,letter:.01,weight:400,hints:false,finish:false,pace:'brisk'}},
+            quote:false,aside:false,grain:15,letter:.01,weight:400,finish:false,pace:'brisk'}},
     {id:'write',name:'深度扮演',caption:'常驻书写 · 人物分色',theme:'maple',icon:'write',
         phone:[17.5,1.80,.6,16],desk:[20,1.85,.7,960],
         options:{mode:'scene',actors:true,title:'start',font:'sans',letter:.015,indent:false,quietMeta:false,grain:45,pace:'steady'}},
@@ -22,7 +22,7 @@ export const catalog=[
     {id:'clean',name:'极简舒读',caption:'大字 · 素纸留白',theme:'snow',icon:'leaf',
         phone:[21,1.90,.75,17],desk:[24,1.95,.85,960],
         options:{mode:'novel',font:'sans',weight:400,indent:false,align:'left',grain:0,letter:.02,art:'plain',
-            quote:false,aside:false,avatar:false,title:'simple',hints:false,pace:'slow'}}
+            quote:false,aside:false,avatar:false,title:'simple',pace:'slow'}}
 ];
 export const spaces=[
     ['tight','紧凑',1.60,.45],['medium','标准',1.85,.70],['airy','舒展',2.10,1]
@@ -43,7 +43,7 @@ export function recipe(item,small){
         size,line,gap,[small?'margin':'width']:extent,
         mode:'scene',font:'song',weight:500,title:'classic',letter:.02,indent:true,quote:true,aside:true,
         align:'justify',avatar:true,actors:false,quietMeta:true,player:'show',
-        shortcuts:'always',hints:true,finish:true,...item.options};
+        shortcuts:'always',finish:true,...item.options};
 }
 export function kept(next,old,pins,base){
     const out={...next};
